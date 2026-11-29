@@ -52,6 +52,8 @@ type Table struct {
 	timeout  time.Duration
 	hosts    []*Host
 
+	// TODO: add check config
+
 	// Mutable state
 	disabled atomic.Bool
 }

@@ -39,7 +39,7 @@ func (e *Engine) Start(ctx context.Context) error {
 	go func() {
 		slog.Info("starting health check engine")
 		e.wg.Go(func() { e.listenOnParentConn(ctx) })
-		e.wg.Go(func() { e.heartBeat(ctx) })
+		e.wg.Go(func() { e.heartBeats(ctx) })
 		e.wg.Go(func() { e.healthChecks(ctx) })
 		e.wg.Wait()
 		slog.Info("closing health check engine")
@@ -60,7 +60,7 @@ func (e *Engine) healthChecks(ctx context.Context) {
 	slog.Info("stopping healthchecks...")
 }
 
-func (e *Engine) heartBeat(ctx context.Context) {
+func (e *Engine) heartBeats(ctx context.Context) {
 	for ctx.Err() == nil && !e.stopped.Load() {
 		heartBeatMsg := ipc.IpcMessage{
 			Payload: &ipc.IpcMessage_HeartBeatMsg{
