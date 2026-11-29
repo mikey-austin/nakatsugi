@@ -20,6 +20,11 @@ message IpcMessage {
 	SetTableMessage setTableMsg = 1;
 	HeartBeatMessage heartBeatMsg = 2;
 	ShutdownMessage shutdownMsg = 3;
+	StartConfigReloadMessage startConfigReloadMsg = 4;
+	PrepareConfigReloadMessage prepareConfigReloadMsg = 5;
+	ConfigReloadReadyMessage configReloadReadyMsg = 6;
+	CommitConfigReloadMessage commitConfigReloadMsg = 7;
+	AbortConfigReloadMessage abortConfigReloadMsg = 8;
     }
 }
 
@@ -40,9 +45,14 @@ message PrepareConfigReloadMessage {
 
 message ConfigReloadReadyMessage {
     int32 generation = 1;
+    bool ready = 2;
 }
 
 message CommitConfigReloadMessage {
+    int32 generation = 1;
+}
+
+message AbortConfigReloadMessage {
     int32 generation = 1;
 }
 

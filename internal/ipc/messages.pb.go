@@ -138,6 +138,11 @@ type IpcMessage struct {
 	//	*IpcMessage_SetTableMsg
 	//	*IpcMessage_HeartBeatMsg
 	//	*IpcMessage_ShutdownMsg
+	//	*IpcMessage_StartConfigReloadMsg
+	//	*IpcMessage_PrepareConfigReloadMsg
+	//	*IpcMessage_ConfigReloadReadyMsg
+	//	*IpcMessage_CommitConfigReloadMsg
+	//	*IpcMessage_AbortConfigReloadMsg
 	Payload       isIpcMessage_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -207,6 +212,51 @@ func (x *IpcMessage) GetShutdownMsg() *ShutdownMessage {
 	return nil
 }
 
+func (x *IpcMessage) GetStartConfigReloadMsg() *StartConfigReloadMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*IpcMessage_StartConfigReloadMsg); ok {
+			return x.StartConfigReloadMsg
+		}
+	}
+	return nil
+}
+
+func (x *IpcMessage) GetPrepareConfigReloadMsg() *PrepareConfigReloadMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*IpcMessage_PrepareConfigReloadMsg); ok {
+			return x.PrepareConfigReloadMsg
+		}
+	}
+	return nil
+}
+
+func (x *IpcMessage) GetConfigReloadReadyMsg() *ConfigReloadReadyMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*IpcMessage_ConfigReloadReadyMsg); ok {
+			return x.ConfigReloadReadyMsg
+		}
+	}
+	return nil
+}
+
+func (x *IpcMessage) GetCommitConfigReloadMsg() *CommitConfigReloadMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*IpcMessage_CommitConfigReloadMsg); ok {
+			return x.CommitConfigReloadMsg
+		}
+	}
+	return nil
+}
+
+func (x *IpcMessage) GetAbortConfigReloadMsg() *AbortConfigReloadMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*IpcMessage_AbortConfigReloadMsg); ok {
+			return x.AbortConfigReloadMsg
+		}
+	}
+	return nil
+}
+
 type isIpcMessage_Payload interface {
 	isIpcMessage_Payload()
 }
@@ -223,11 +273,41 @@ type IpcMessage_ShutdownMsg struct {
 	ShutdownMsg *ShutdownMessage `protobuf:"bytes,3,opt,name=shutdownMsg,proto3,oneof"`
 }
 
+type IpcMessage_StartConfigReloadMsg struct {
+	StartConfigReloadMsg *StartConfigReloadMessage `protobuf:"bytes,4,opt,name=startConfigReloadMsg,proto3,oneof"`
+}
+
+type IpcMessage_PrepareConfigReloadMsg struct {
+	PrepareConfigReloadMsg *PrepareConfigReloadMessage `protobuf:"bytes,5,opt,name=prepareConfigReloadMsg,proto3,oneof"`
+}
+
+type IpcMessage_ConfigReloadReadyMsg struct {
+	ConfigReloadReadyMsg *ConfigReloadReadyMessage `protobuf:"bytes,6,opt,name=configReloadReadyMsg,proto3,oneof"`
+}
+
+type IpcMessage_CommitConfigReloadMsg struct {
+	CommitConfigReloadMsg *CommitConfigReloadMessage `protobuf:"bytes,7,opt,name=commitConfigReloadMsg,proto3,oneof"`
+}
+
+type IpcMessage_AbortConfigReloadMsg struct {
+	AbortConfigReloadMsg *AbortConfigReloadMessage `protobuf:"bytes,8,opt,name=abortConfigReloadMsg,proto3,oneof"`
+}
+
 func (*IpcMessage_SetTableMsg) isIpcMessage_Payload() {}
 
 func (*IpcMessage_HeartBeatMsg) isIpcMessage_Payload() {}
 
 func (*IpcMessage_ShutdownMsg) isIpcMessage_Payload() {}
+
+func (*IpcMessage_StartConfigReloadMsg) isIpcMessage_Payload() {}
+
+func (*IpcMessage_PrepareConfigReloadMsg) isIpcMessage_Payload() {}
+
+func (*IpcMessage_ConfigReloadReadyMsg) isIpcMessage_Payload() {}
+
+func (*IpcMessage_CommitConfigReloadMsg) isIpcMessage_Payload() {}
+
+func (*IpcMessage_AbortConfigReloadMsg) isIpcMessage_Payload() {}
 
 type ShutdownMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -400,6 +480,7 @@ func (x *PrepareConfigReloadMessage) GetGeneration() int32 {
 type ConfigReloadReadyMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Generation    int32                  `protobuf:"varint,1,opt,name=generation,proto3" json:"generation,omitempty"`
+	Ready         bool                   `protobuf:"varint,2,opt,name=ready,proto3" json:"ready,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -439,6 +520,13 @@ func (x *ConfigReloadReadyMessage) GetGeneration() int32 {
 		return x.Generation
 	}
 	return 0
+}
+
+func (x *ConfigReloadReadyMessage) GetReady() bool {
+	if x != nil {
+		return x.Ready
+	}
+	return false
 }
 
 type CommitConfigReloadMessage struct {
@@ -485,6 +573,50 @@ func (x *CommitConfigReloadMessage) GetGeneration() int32 {
 	return 0
 }
 
+type AbortConfigReloadMessage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Generation    int32                  `protobuf:"varint,1,opt,name=generation,proto3" json:"generation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AbortConfigReloadMessage) Reset() {
+	*x = AbortConfigReloadMessage{}
+	mi := &file_messages_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AbortConfigReloadMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AbortConfigReloadMessage) ProtoMessage() {}
+
+func (x *AbortConfigReloadMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_messages_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AbortConfigReloadMessage.ProtoReflect.Descriptor instead.
+func (*AbortConfigReloadMessage) Descriptor() ([]byte, []int) {
+	return file_messages_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *AbortConfigReloadMessage) GetGeneration() int32 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
 type SetTableMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Generation    int32                  `protobuf:"varint,1,opt,name=generation,proto3" json:"generation,omitempty"`
@@ -495,7 +627,7 @@ type SetTableMessage struct {
 
 func (x *SetTableMessage) Reset() {
 	*x = SetTableMessage{}
-	mi := &file_messages_proto_msgTypes[8]
+	mi := &file_messages_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -507,7 +639,7 @@ func (x *SetTableMessage) String() string {
 func (*SetTableMessage) ProtoMessage() {}
 
 func (x *SetTableMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_messages_proto_msgTypes[8]
+	mi := &file_messages_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -520,7 +652,7 @@ func (x *SetTableMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetTableMessage.ProtoReflect.Descriptor instead.
 func (*SetTableMessage) Descriptor() ([]byte, []int) {
-	return file_messages_proto_rawDescGZIP(), []int{8}
+	return file_messages_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SetTableMessage) GetGeneration() int32 {
@@ -557,7 +689,7 @@ type Table struct {
 
 func (x *Table) Reset() {
 	*x = Table{}
-	mi := &file_messages_proto_msgTypes[9]
+	mi := &file_messages_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -569,7 +701,7 @@ func (x *Table) String() string {
 func (*Table) ProtoMessage() {}
 
 func (x *Table) ProtoReflect() protoreflect.Message {
-	mi := &file_messages_proto_msgTypes[9]
+	mi := &file_messages_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -582,7 +714,7 @@ func (x *Table) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Table.ProtoReflect.Descriptor instead.
 func (*Table) Descriptor() ([]byte, []int) {
-	return file_messages_proto_rawDescGZIP(), []int{9}
+	return file_messages_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Table) GetName() string {
@@ -690,7 +822,7 @@ type Host struct {
 
 func (x *Host) Reset() {
 	*x = Host{}
-	mi := &file_messages_proto_msgTypes[10]
+	mi := &file_messages_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -702,7 +834,7 @@ func (x *Host) String() string {
 func (*Host) ProtoMessage() {}
 
 func (x *Host) ProtoReflect() protoreflect.Message {
-	mi := &file_messages_proto_msgTypes[10]
+	mi := &file_messages_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -715,7 +847,7 @@ func (x *Host) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Host.ProtoReflect.Descriptor instead.
 func (*Host) Descriptor() ([]byte, []int) {
-	return file_messages_proto_rawDescGZIP(), []int{10}
+	return file_messages_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Host) GetId() int32 {
@@ -779,7 +911,7 @@ type CheckHttpCode struct {
 
 func (x *CheckHttpCode) Reset() {
 	*x = CheckHttpCode{}
-	mi := &file_messages_proto_msgTypes[11]
+	mi := &file_messages_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -791,7 +923,7 @@ func (x *CheckHttpCode) String() string {
 func (*CheckHttpCode) ProtoMessage() {}
 
 func (x *CheckHttpCode) ProtoReflect() protoreflect.Message {
-	mi := &file_messages_proto_msgTypes[11]
+	mi := &file_messages_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -804,7 +936,7 @@ func (x *CheckHttpCode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckHttpCode.ProtoReflect.Descriptor instead.
 func (*CheckHttpCode) Descriptor() ([]byte, []int) {
-	return file_messages_proto_rawDescGZIP(), []int{11}
+	return file_messages_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CheckHttpCode) GetPath() string {
@@ -847,7 +979,7 @@ type CheckHttpDigest struct {
 
 func (x *CheckHttpDigest) Reset() {
 	*x = CheckHttpDigest{}
-	mi := &file_messages_proto_msgTypes[12]
+	mi := &file_messages_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -859,7 +991,7 @@ func (x *CheckHttpDigest) String() string {
 func (*CheckHttpDigest) ProtoMessage() {}
 
 func (x *CheckHttpDigest) ProtoReflect() protoreflect.Message {
-	mi := &file_messages_proto_msgTypes[12]
+	mi := &file_messages_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -872,7 +1004,7 @@ func (x *CheckHttpDigest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckHttpDigest.ProtoReflect.Descriptor instead.
 func (*CheckHttpDigest) Descriptor() ([]byte, []int) {
-	return file_messages_proto_rawDescGZIP(), []int{12}
+	return file_messages_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CheckHttpDigest) GetPath() string {
@@ -913,12 +1045,17 @@ const file_messages_proto_rawDesc = "" +
 	"\n" +
 	"frameIndex\x18\x02 \x01(\rR\n" +
 	"frameIndex\x12\x18\n" +
-	"\apayload\x18\x03 \x01(\fR\apayload\"\xc8\x01\n" +
+	"\apayload\x18\x03 \x01(\fR\apayload\"\xfa\x04\n" +
 	"\n" +
 	"IpcMessage\x128\n" +
 	"\vsetTableMsg\x18\x01 \x01(\v2\x14.ipc.SetTableMessageH\x00R\vsetTableMsg\x12;\n" +
 	"\fheartBeatMsg\x18\x02 \x01(\v2\x15.ipc.HeartBeatMessageH\x00R\fheartBeatMsg\x128\n" +
-	"\vshutdownMsg\x18\x03 \x01(\v2\x14.ipc.ShutdownMessageH\x00R\vshutdownMsgB\t\n" +
+	"\vshutdownMsg\x18\x03 \x01(\v2\x14.ipc.ShutdownMessageH\x00R\vshutdownMsg\x12S\n" +
+	"\x14startConfigReloadMsg\x18\x04 \x01(\v2\x1d.ipc.StartConfigReloadMessageH\x00R\x14startConfigReloadMsg\x12Y\n" +
+	"\x16prepareConfigReloadMsg\x18\x05 \x01(\v2\x1f.ipc.PrepareConfigReloadMessageH\x00R\x16prepareConfigReloadMsg\x12S\n" +
+	"\x14configReloadReadyMsg\x18\x06 \x01(\v2\x1d.ipc.ConfigReloadReadyMessageH\x00R\x14configReloadReadyMsg\x12V\n" +
+	"\x15commitConfigReloadMsg\x18\a \x01(\v2\x1e.ipc.CommitConfigReloadMessageH\x00R\x15commitConfigReloadMsg\x12S\n" +
+	"\x14abortConfigReloadMsg\x18\b \x01(\v2\x1d.ipc.AbortConfigReloadMessageH\x00R\x14abortConfigReloadMsgB\t\n" +
 	"\apayload\"\x11\n" +
 	"\x0fShutdownMessage\"L\n" +
 	"\x10HeartBeatMessage\x128\n" +
@@ -930,12 +1067,17 @@ const file_messages_proto_rawDesc = "" +
 	"\x1aPrepareConfigReloadMessage\x12\x1e\n" +
 	"\n" +
 	"generation\x18\x01 \x01(\x05R\n" +
-	"generation\":\n" +
+	"generation\"P\n" +
 	"\x18ConfigReloadReadyMessage\x12\x1e\n" +
 	"\n" +
 	"generation\x18\x01 \x01(\x05R\n" +
-	"generation\";\n" +
+	"generation\x12\x14\n" +
+	"\x05ready\x18\x02 \x01(\bR\x05ready\";\n" +
 	"\x19CommitConfigReloadMessage\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x01 \x01(\x05R\n" +
+	"generation\":\n" +
+	"\x18AbortConfigReloadMessage\x12\x1e\n" +
 	"\n" +
 	"generation\x18\x01 \x01(\x05R\n" +
 	"generation\"S\n" +
@@ -993,7 +1135,7 @@ func file_messages_proto_rawDescGZIP() []byte {
 }
 
 var file_messages_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_messages_proto_goTypes = []any{
 	(AddrKind)(0),                      // 0: ipc.AddrKind
 	(*Header)(nil),                     // 1: ipc.Header
@@ -1004,32 +1146,38 @@ var file_messages_proto_goTypes = []any{
 	(*PrepareConfigReloadMessage)(nil), // 6: ipc.PrepareConfigReloadMessage
 	(*ConfigReloadReadyMessage)(nil),   // 7: ipc.ConfigReloadReadyMessage
 	(*CommitConfigReloadMessage)(nil),  // 8: ipc.CommitConfigReloadMessage
-	(*SetTableMessage)(nil),            // 9: ipc.SetTableMessage
-	(*Table)(nil),                      // 10: ipc.Table
-	(*Host)(nil),                       // 11: ipc.Host
-	(*CheckHttpCode)(nil),              // 12: ipc.CheckHttpCode
-	(*CheckHttpDigest)(nil),            // 13: ipc.CheckHttpDigest
-	(*timestamppb.Timestamp)(nil),      // 14: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),        // 15: google.protobuf.Duration
+	(*AbortConfigReloadMessage)(nil),   // 9: ipc.AbortConfigReloadMessage
+	(*SetTableMessage)(nil),            // 10: ipc.SetTableMessage
+	(*Table)(nil),                      // 11: ipc.Table
+	(*Host)(nil),                       // 12: ipc.Host
+	(*CheckHttpCode)(nil),              // 13: ipc.CheckHttpCode
+	(*CheckHttpDigest)(nil),            // 14: ipc.CheckHttpDigest
+	(*timestamppb.Timestamp)(nil),      // 15: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),        // 16: google.protobuf.Duration
 }
 var file_messages_proto_depIdxs = []int32{
-	9,  // 0: ipc.IpcMessage.setTableMsg:type_name -> ipc.SetTableMessage
+	10, // 0: ipc.IpcMessage.setTableMsg:type_name -> ipc.SetTableMessage
 	4,  // 1: ipc.IpcMessage.heartBeatMsg:type_name -> ipc.HeartBeatMessage
 	3,  // 2: ipc.IpcMessage.shutdownMsg:type_name -> ipc.ShutdownMessage
-	14, // 3: ipc.HeartBeatMessage.timestamp:type_name -> google.protobuf.Timestamp
-	10, // 4: ipc.SetTableMessage.table:type_name -> ipc.Table
-	15, // 5: ipc.Table.interval:type_name -> google.protobuf.Duration
-	15, // 6: ipc.Table.timeout:type_name -> google.protobuf.Duration
-	11, // 7: ipc.Table.hosts:type_name -> ipc.Host
-	12, // 8: ipc.Table.http_code:type_name -> ipc.CheckHttpCode
-	13, // 9: ipc.Table.http_digest:type_name -> ipc.CheckHttpDigest
-	0,  // 10: ipc.Host.kind:type_name -> ipc.AddrKind
-	15, // 11: ipc.Host.ttl:type_name -> google.protobuf.Duration
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	5,  // 3: ipc.IpcMessage.startConfigReloadMsg:type_name -> ipc.StartConfigReloadMessage
+	6,  // 4: ipc.IpcMessage.prepareConfigReloadMsg:type_name -> ipc.PrepareConfigReloadMessage
+	7,  // 5: ipc.IpcMessage.configReloadReadyMsg:type_name -> ipc.ConfigReloadReadyMessage
+	8,  // 6: ipc.IpcMessage.commitConfigReloadMsg:type_name -> ipc.CommitConfigReloadMessage
+	9,  // 7: ipc.IpcMessage.abortConfigReloadMsg:type_name -> ipc.AbortConfigReloadMessage
+	15, // 8: ipc.HeartBeatMessage.timestamp:type_name -> google.protobuf.Timestamp
+	11, // 9: ipc.SetTableMessage.table:type_name -> ipc.Table
+	16, // 10: ipc.Table.interval:type_name -> google.protobuf.Duration
+	16, // 11: ipc.Table.timeout:type_name -> google.protobuf.Duration
+	12, // 12: ipc.Table.hosts:type_name -> ipc.Host
+	13, // 13: ipc.Table.http_code:type_name -> ipc.CheckHttpCode
+	14, // 14: ipc.Table.http_digest:type_name -> ipc.CheckHttpDigest
+	0,  // 15: ipc.Host.kind:type_name -> ipc.AddrKind
+	16, // 16: ipc.Host.ttl:type_name -> google.protobuf.Duration
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_messages_proto_init() }
@@ -1041,8 +1189,13 @@ func file_messages_proto_init() {
 		(*IpcMessage_SetTableMsg)(nil),
 		(*IpcMessage_HeartBeatMsg)(nil),
 		(*IpcMessage_ShutdownMsg)(nil),
+		(*IpcMessage_StartConfigReloadMsg)(nil),
+		(*IpcMessage_PrepareConfigReloadMsg)(nil),
+		(*IpcMessage_ConfigReloadReadyMsg)(nil),
+		(*IpcMessage_CommitConfigReloadMsg)(nil),
+		(*IpcMessage_AbortConfigReloadMsg)(nil),
 	}
-	file_messages_proto_msgTypes[9].OneofWrappers = []any{
+	file_messages_proto_msgTypes[10].OneofWrappers = []any{
 		(*Table_HttpCode)(nil),
 		(*Table_HttpDigest)(nil),
 	}
@@ -1052,7 +1205,7 @@ func file_messages_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_messages_proto_rawDesc), len(file_messages_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   13,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
