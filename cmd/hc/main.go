@@ -13,6 +13,8 @@ const (
 
 func main() {
 
+	slog.SetLogLoggerLevel(slog.LevelDebug)
+
 	// TODO: just stop on all signals for now
 	ctx, stop := signal.NotifyContext(context.Background())
 	defer stop()

@@ -31,6 +31,17 @@ func TestShutdown(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Check for heartbeat messages
+	var msg ipc.IpcMessage
+	_, err = parentConn.Recv(&msg)
+	if err != nil {
+		hc.Cancel()
+		panic(err)
+	}
+	if msg.GetHeartBeatMsg() == nil {
+		t.Errorf("expected heartbeat message, but got %v", msg)
+	}
+
 	shutdownMsg := ipc.IpcMessage{
 		Payload: &ipc.IpcMessage_ShutdownMsg{
 			ShutdownMsg: &ipc.ShutdownMessage{}}}

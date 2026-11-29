@@ -6,8 +6,10 @@ import (
 	"log/slog"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/mikey-austin/nakatsugi/internal/ipc"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type Engine struct {
@@ -15,12 +17,14 @@ type Engine struct {
 	wg         sync.WaitGroup
 	stopped    atomic.Bool
 	done       chan bool
+	hbInterval time.Duration
 }
 
 func NewEngine(parentFd int) *Engine {
 	return &Engine{
 		parentConn: initConn(parentFd),
 		done:       make(chan bool),
+		hbInterval: 5 * time.Second,
 	}
 }
 
@@ -32,11 +36,30 @@ func (e *Engine) Start(ctx context.Context) error {
 	go func() {
 		slog.Info("starting health check engine")
 		e.wg.Go(func() { e.listenToParent(ctx) })
+		e.wg.Go(func() { e.heartBeat(ctx) })
 		e.wg.Wait()
 		slog.Info("closing health check engine")
 		e.done <- true
 	}()
 	return nil
+}
+
+func (e *Engine) heartBeat(ctx context.Context) {
+	for ctx.Err() == nil && !e.stopped.Load() {
+		heartBeatMsg := ipc.IpcMessage{
+			Payload: &ipc.IpcMessage_HeartBeatMsg{
+				HeartBeatMsg: &ipc.HeartBeatMessage{Timestamp: timestamppb.Now()}}}
+		slog.Debug("sending heartbeat")
+		err := e.parentConn.Send(&heartBeatMsg)
+		if err != nil {
+			slog.Error("error sending heartbeat to parent", "err", err)
+		}
+
+		// Block this goroutine until the next heartbeat
+		time.Sleep(e.hbInterval)
+	}
+
+	slog.Info("stopping heartbeats")
 }
 
 func (e *Engine) listenToParent(ctx context.Context) {
