@@ -1,0 +1,35 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+	"os/signal"
+)
+
+const (
+	// Inherited fds start from 3
+	PARENT_SOCK_FD int = (iota + 3)
+)
+
+func main() {
+
+	// TODO: just stop on all signals for now
+	ctx, stop := signal.NotifyContext(context.Background())
+	defer stop()
+
+	e := NewEngine(PARENT_SOCK_FD)
+	err := e.Start(ctx)
+	if err != nil {
+		panic(err)
+	}
+
+	slog.Info("started engine")
+
+	select {
+	case <-e.Done():
+		slog.Info("engine exited...")
+	case <-ctx.Done():
+		stop()
+		slog.Info("caught signal...")
+	}
+}
