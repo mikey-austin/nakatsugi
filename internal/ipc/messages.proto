@@ -30,8 +30,25 @@ message HeartBeatMessage {
     google.protobuf.Timestamp timestamp = 1;
 }
 
+message StartConfigReloadMessage {
+    int32 generation = 1;
+}
+
+message PrepareConfigReloadMessage {
+    int32 generation = 1;
+}
+
+message ConfigReloadReadyMessage {
+    int32 generation = 1;
+}
+
+message CommitConfigReloadMessage {
+    int32 generation = 1;
+}
+
 message SetTableMessage {
-    Table table = 1;
+    int32 generation = 1;
+    Table table = 2;
 }
 
 // Tables and host messages

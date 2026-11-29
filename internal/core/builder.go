@@ -1,0 +1,65 @@
+package core
+
+import (
+	"fmt"
+	"sync/atomic"
+
+	"github.com/mikey-austin/nakatsugi/internal/ipc"
+)
+
+type StateBuilder struct {
+	state *State
+}
+
+func NewStateBuilder(generation int) *StateBuilder {
+	return &StateBuilder{
+		state: &State{
+			generation: generation,
+			tables:     make(map[int]*Table),
+			hosts:      make(map[int]*Host),
+		},
+	}
+}
+
+func (sb *StateBuilder) FromSetTableMsg(msg *ipc.SetTableMessage) error {
+	if msg.Generation != int32(sb.state.generation) {
+		return fmt.Errorf(
+			"generation mismatch, expected %d, got %d",
+			sb.state.generation,
+			msg.Generation)
+	}
+
+	mt := msg.GetTable()
+	t := Table{
+		name:     mt.Name,
+		id:       int(mt.Id),
+		disabled: atomic.Bool{},
+		port:     int(mt.Port),
+		interval: mt.Interval.AsDuration(),
+		timeout:  mt.Timeout.AsDuration(),
+		hosts:    make([]*Host, len(mt.Hosts)),
+	}
+	t.disabled.Store(mt.Disabled)
+	sb.state.tables[t.id] = &t
+
+	for i, mh := range mt.Hosts {
+		t.hosts[i] = &Host{
+			id:       int(mh.Id),
+			addr:     mh.Addr,
+			retry:    int(mh.Retry),
+			parent:   int(mh.Parent),
+			prio:     int(mh.Prio),
+			ttl:      mh.Ttl.AsDuration(),
+			counters: atomic.Value{},
+		}
+
+		t.hosts[i].counters.Store(&HostCounters{})
+		sb.state.hosts[t.hosts[i].id] = t.hosts[i]
+	}
+
+	return nil
+}
+
+func (sb *StateBuilder) State() *State {
+	return sb.state
+}

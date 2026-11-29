@@ -35,7 +35,7 @@ func (e *Engine) Done() <-chan bool {
 func (e *Engine) Start(ctx context.Context) error {
 	go func() {
 		slog.Info("starting health check engine")
-		e.wg.Go(func() { e.listenToParent(ctx) })
+		e.wg.Go(func() { e.listenOnParentConn(ctx) })
 		e.wg.Go(func() { e.heartBeat(ctx) })
 		e.wg.Wait()
 		slog.Info("closing health check engine")
@@ -62,7 +62,7 @@ func (e *Engine) heartBeat(ctx context.Context) {
 	slog.Info("stopping heartbeats")
 }
 
-func (e *Engine) listenToParent(ctx context.Context) {
+func (e *Engine) listenOnParentConn(ctx context.Context) {
 	// TODO: figure out how to interrupt recv when the context
 	// is stopped
 	for ctx.Err() == nil && !e.stopped.Load() {
