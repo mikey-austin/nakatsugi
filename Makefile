@@ -6,7 +6,9 @@ generate:
 vet:
 	go vet ./internal/config \
 		./internal/health \
-		./internal/ipc
+		./internal/ipc \
+		./internal/core \
+		./cmd/hc
 
 test:
 	go test ./internal/config \

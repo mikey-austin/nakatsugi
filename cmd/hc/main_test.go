@@ -39,7 +39,8 @@ func TestShutdown(t *testing.T) {
 		panic(err)
 	}
 	if msg.GetHeartBeatMsg() == nil {
-		t.Errorf("expected heartbeat message, but got %v", msg)
+		t.Errorf("expected heartbeat message, but got %v",
+			msg.ProtoReflect().Type())
 	}
 
 	shutdownMsg := ipc.IpcMessage{

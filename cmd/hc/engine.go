@@ -66,7 +66,8 @@ func (e *Engine) heartBeats(ctx context.Context) {
 	for ctx.Err() == nil && !e.stopped.Load() {
 		heartBeatMsg := ipc.IpcMessage{
 			Payload: &ipc.IpcMessage_HeartBeatMsg{
-				HeartBeatMsg: &ipc.HeartBeatMessage{Timestamp: timestamppb.Now()}}}
+				HeartBeatMsg: &ipc.HeartBeatMessage{
+					Timestamp: timestamppb.Now()}}}
 		slog.Debug("sending heartbeat")
 		err := e.parentConn.Send(&heartBeatMsg)
 		if err != nil {
@@ -98,7 +99,7 @@ func (e *Engine) listenOnParentConn(ctx context.Context) {
 	}
 }
 
-func (e *Engine) handleMsg(ctx context.Context, msg *ipc.IpcMessage) error {
+func (e *Engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 	switch {
 	case msg.GetShutdownMsg() != nil:
 		slog.Info("received shutdown message from parent")
