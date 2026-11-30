@@ -19,7 +19,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background())
 	defer stop()
 
-	e := NewEngine(PARENT_SOCK_FD)
+	e := NewEngine(PARENT_SOCK_FD, stop)
 	err := e.Start(ctx)
 	if err != nil {
 		panic(err)

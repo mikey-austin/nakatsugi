@@ -2,12 +2,14 @@ package ipc
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"net"
 	"os"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"golang.org/x/sys/unix"
 	"google.golang.org/protobuf/proto"
@@ -49,7 +51,7 @@ func NewConn(c *net.UnixConn) (*Conn, error) {
 	}
 
 	// OS X has tiny buffers and errors out, so bump them up here
-	c.SetReadBuffer(256 * 1024) // 256 KB
+	c.SetReadBuffer(256 * 1024)  // 256 KB
 	c.SetWriteBuffer(256 * 1024) // 256 KB
 
 	return &Conn{c: c}, nil
@@ -149,6 +151,30 @@ func (conn *Conn) SendWithFds(m *IpcMessage, fds ...int) error {
 	}
 
 	return nil
+}
+
+func (conn *Conn) RecvWithContext(ctx context.Context, m *IpcMessage) (fds []int, err error) {
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+
+	stop := context.AfterFunc(ctx, func(){
+		// This will cancel the blocking read
+		conn.c.SetReadDeadline(time.Now())
+	})
+	defer func() {
+		// Reset this after we are done so it doesn't affect the next read
+		if !stop() {
+			conn.c.SetReadDeadline(time.Time{})
+		}
+	}()
+
+	fds, err = conn.Recv(m)
+	if ctx.Err() != nil {
+		return fds, ctx.Err()
+	}
+
+	return fds, err
 }
 
 // The caller owns any returned file descriptors. All received descriptors are closed

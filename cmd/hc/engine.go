@@ -14,20 +14,22 @@ import (
 )
 
 type Engine struct {
-	parentConn *ipc.Conn
-	wg         sync.WaitGroup
-	stopped    atomic.Bool
-	done       chan bool
-	hbInterval time.Duration
-	state      atomic.Value
-	staged     atomic.Value
+	parentConn   *ipc.Conn
+	wg           sync.WaitGroup
+	stopped      atomic.Bool
+	done         chan bool
+	hbInterval   time.Duration
+	state        atomic.Value
+	staged       atomic.Value
+	shutdownHook func()
 }
 
-func NewEngine(parentFd int) *Engine {
+func NewEngine(parentFd int, shutdownHook func()) *Engine {
 	return &Engine{
-		parentConn: initConn(parentFd),
-		done:       make(chan bool),
-		hbInterval: 5 * time.Second,
+		parentConn:   initConn(parentFd),
+		done:         make(chan bool),
+		hbInterval:   5 * time.Second,
+		shutdownHook: shutdownHook,
 	}
 }
 
@@ -52,7 +54,7 @@ func (e *Engine) healthChecks(ctx context.Context) {
 	for ctx.Err() == nil && !e.stopped.Load() {
 		if s := e.state.Load(); s == nil {
 			slog.Debug("no state configured yet")
-			time.Sleep(e.hbInterval)
+			sleepWithContext(ctx, e.hbInterval)
 			continue
 		}
 	}
@@ -72,20 +74,18 @@ func (e *Engine) heartBeats(ctx context.Context) {
 		}
 
 		// Block this goroutine until the next heartbeat
-		time.Sleep(e.hbInterval)
+		sleepWithContext(ctx, e.hbInterval)
 	}
 
 	slog.Info("stopping heartbeats...")
 }
 
 func (e *Engine) listenOnParentConn(ctx context.Context) {
-	// TODO: figure out how to interrupt recv when the context
-	// is stopped
 	for ctx.Err() == nil && !e.stopped.Load() {
 		slog.Info("checking for new parent messages...")
+
 		var msg ipc.IpcMessage
-		// TODO: ignore fds for now
-		_, err := e.parentConn.Recv(&msg)
+		_, err := e.parentConn.RecvWithContext(ctx, &msg)
 		if err != nil {
 			slog.Error("error reading from parent conn", "err", err)
 			return
@@ -103,6 +103,7 @@ func (e *Engine) handleMsg(ctx context.Context, msg *ipc.IpcMessage) error {
 	case msg.GetShutdownMsg() != nil:
 		slog.Info("received shutdown message from parent")
 		e.stopped.Store(true)
+		e.shutdownHook()
 	case msg.GetStartConfigReloadMsg() != nil:
 		state := e.state.Load().(*core.State)
 		staged := e.staged.Load().(*core.StateBuilder)
@@ -182,4 +183,16 @@ func initConn(fd int) *ipc.Conn {
 		panic(fmt.Errorf("socket at fd (%v) not available: %w", fd, err))
 	}
 	return c
+}
+
+func sleepWithContext(ctx context.Context, d time.Duration) {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+
+	select {
+	case <-timer.C:
+		return
+	case <-ctx.Done():
+		return
+	}
 }
