@@ -10,7 +10,6 @@ import (
 
 	"github.com/mikey-austin/nakatsugi/internal/core"
 	"github.com/mikey-austin/nakatsugi/internal/ipc"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type Engine struct {
@@ -19,8 +18,8 @@ type Engine struct {
 	stopped      atomic.Bool
 	done         chan bool
 	hbInterval   time.Duration
-	state        atomic.Value
-	staged       atomic.Value
+	state        atomic.Pointer[core.State]
+	staged       atomic.Pointer[core.StateBuilder]
 	shutdownHook func()
 }
 
@@ -64,12 +63,9 @@ func (e *Engine) healthChecks(ctx context.Context) {
 
 func (e *Engine) heartBeats(ctx context.Context) {
 	for ctx.Err() == nil && !e.stopped.Load() {
-		heartBeatMsg := ipc.IpcMessage{
-			Payload: &ipc.IpcMessage_HeartBeatMsg{
-				HeartBeatMsg: &ipc.HeartBeatMessage{
-					Timestamp: timestamppb.Now()}}}
+		heartBeatMsg := ipc.NewHeartBeatMsg()
 		slog.Debug("sending heartbeat")
-		err := e.parentConn.Send(&heartBeatMsg)
+		err := e.parentConn.Send(heartBeatMsg)
 		if err != nil {
 			slog.Error("error sending heartbeat to parent", "err", err)
 		}
@@ -106,8 +102,8 @@ func (e *Engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 		e.stopped.Store(true)
 		e.shutdownHook()
 	case msg.GetStartConfigReloadMsg() != nil:
-		state := e.state.Load().(*core.State)
-		staged := e.staged.Load().(*core.StateBuilder)
+		state := e.state.Load()
+		staged := e.staged.Load()
 		nextGen := msg.GetStartConfigReloadMsg().Generation
 		if staged != nil {
 			slog.Warn("config reload already staged", "gen", staged.State().Generation())
@@ -120,7 +116,7 @@ func (e *Engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 			e.staged.Store(core.NewStateBuilder(int(nextGen)))
 		}
 	case msg.GetSetTableMsg() != nil:
-		staged := e.staged.Load().(*core.StateBuilder)
+		staged := e.staged.Load()
 		if staged == nil {
 			slog.Warn("unexpected set table message")
 		} else {
@@ -130,7 +126,7 @@ func (e *Engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 			}
 		}
 	case msg.GetPrepareConfigReloadMsg() != nil:
-		staged := e.staged.Load().(*core.StateBuilder)
+		staged := e.staged.Load()
 		if staged == nil {
 			slog.Warn("unexpected prepare config reload message")
 		} else {
@@ -145,7 +141,7 @@ func (e *Engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 		e.staged.Store(nil)
 		slog.Info("aborting staged config reload")
 	case msg.GetCommitConfigReloadMsg() != nil:
-		staged := e.staged.Load().(*core.StateBuilder)
+		staged := e.staged.Load()
 		nextGen := msg.GetCommitConfigReloadMsg().Generation
 		if staged == nil || nextGen != int32(staged.State().Generation()) {
 			slog.Warn("unexpected commit config reload message")
@@ -160,19 +156,14 @@ func (e *Engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 }
 
 func (e *Engine) commitStagedState() {
-	nextState := e.staged.Swap(nil).(*core.StateBuilder).State()
+	nextState := e.staged.Swap(nil).State()
 	e.state.Store(nextState)
 	slog.Info("state commited", "gen", nextState.Generation())
 }
 
 func (e *Engine) sendConfigReloadReady(nextGen int32, ready bool) {
-	configReloadReadyMsg := ipc.IpcMessage{
-		Payload: &ipc.IpcMessage_ConfigReloadReadyMsg{
-			ConfigReloadReadyMsg: &ipc.ConfigReloadReadyMessage{
-				Generation: nextGen,
-				Ready:      ready,
-			}}}
-	err := e.parentConn.Send(&configReloadReadyMsg)
+	configReloadReadyMsg := ipc.NewConfigReloadReadyMsg(nextGen, ready)
+	err := e.parentConn.Send(configReloadReadyMsg)
 	if err != nil {
 		slog.Error("failed to send config reload ready response", "err", err)
 	}
