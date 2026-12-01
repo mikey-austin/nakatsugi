@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/mikey-austin/nakatsugi/internal/config"
+	"github.com/mikey-austin/nakatsugi/internal/core"
 )
 
 type HttpChecker struct {
@@ -60,28 +60,25 @@ func (h *HttpChecker) CheckHealth(addr net.IP) *CheckResult {
 	return h.verifier.Verify(resp)
 }
 
-type HttpDestination struct {
+type httpHost struct {
 	scheme   string
 	path     string
 	hostname string
 	verify   func(*http.Response) (*CheckResult, error)
 }
 
-func NewHttpDestination(destination config.Destination) (*HttpDestination, error) {
-	dest := &HttpDestination{}
-	var base config.CheckHttpBase
+func newHttpHost(table *core.Table) (*httpHost, error) {
+	var h httpHost
+	var base *core.CheckHttpBase
 
-	switch destination.Check.Type {
-	case config.CheckTypeHttpCode:
-		base = destination.Check.CheckHttpCode.CheckHttpBase
-		code := destination.Check.CheckHttpCode.Code
-		dest.verify = func(resp *http.Response) (*CheckResult, error) {
-			return dest.verifyByCode(code, resp)
+	if c, ok := table.Check().(core.CheckHttpCode); ok {
+		base = &c.CheckHttpBase
+		h.verify = func(resp *http.Response) (*CheckResult, error) {
+			return h.verifyByCode(int(c.Code()), resp)
 		}
-	case config.CheckTypeHttpDigest:
-		base = destination.Check.CheckHttpDigest.CheckHttpBase
-		expected := destination.Check.CheckHttpDigest.Digest
-
+	} else if c, ok := table.Check().(core.CheckHttpDigest); ok {
+		base = &c.CheckHttpBase
+		expected := c.Digest()
 		var hash func() hash.Hash
 		if len(expected) == md5.Size {
 			hash = md5.New
@@ -93,24 +90,24 @@ func NewHttpDestination(destination config.Destination) (*HttpDestination, error
 				md5.Size, sha1.Size)
 		}
 
-		dest.verify = func(resp *http.Response) (*CheckResult, error) {
-			return dest.verifyByDigest(hash, expected, resp)
+		h.verify = func(resp *http.Response) (*CheckResult, error) {
+			return h.verifyByDigest(hash, expected, resp)
 		}
-	default:
+	} else {
 		return nil, fmt.Errorf("not an http based check")
 	}
 
-	dest.hostname = base.Hostname
-	dest.path = base.Path
-	dest.scheme = "http"
-	if base.Https {
-		dest.scheme = "https"
+	h.hostname = base.Hostname()
+	h.path = base.Path()
+	h.scheme = "http"
+	if base.IsHttps() {
+		h.scheme = "https"
 	}
 
-	return dest, nil
+	return &h, nil
 }
 
-func (h *HttpDestination) Verify(resp *http.Response) *CheckResult {
+func (h *httpHost) Verify(resp *http.Response) *CheckResult {
 	res, err := h.verify(resp)
 	if err != nil {
 		return NewUnknownCheckResult(err)
@@ -118,7 +115,7 @@ func (h *HttpDestination) Verify(resp *http.Response) *CheckResult {
 	return res
 }
 
-func (h *HttpDestination) verifyByDigest(
+func (h *httpHost) verifyByDigest(
 	newHash func() hash.Hash, expected []byte, resp *http.Response) (*CheckResult, error) {
 
 	digest := newHash()
@@ -136,7 +133,7 @@ func (h *HttpDestination) verifyByDigest(
 		fmt.Errorf("health check digest mismatch: expected %x, but got %x", expected, computed)), nil
 }
 
-func (h *HttpDestination) verifyByCode(code int, resp *http.Response) (*CheckResult, error) {
+func (h *httpHost) verifyByCode(code int, resp *http.Response) (*CheckResult, error) {
 	if resp.StatusCode == code {
 		return NewSuccessfulCheckResult(), nil
 	}
@@ -144,7 +141,7 @@ func (h *HttpDestination) verifyByCode(code int, resp *http.Response) (*CheckRes
 		fmt.Errorf("health check http status code mismatch: expected %d but got %d", code, resp.StatusCode)), nil
 }
 
-func (h *HttpDestination) NewRequest(ctx context.Context, addr net.IP, port uint16) (*http.Request, error) {
+func (h *httpHost) NewRequest(ctx context.Context, addr net.IP, port uint16) (*http.Request, error) {
 	url := url.URL{
 		Scheme: h.scheme,
 		Host:   net.JoinHostPort(addr.String(), strconv.Itoa(int(port))),

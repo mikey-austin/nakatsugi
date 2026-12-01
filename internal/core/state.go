@@ -51,8 +51,7 @@ type Table struct {
 	interval time.Duration
 	timeout  time.Duration
 	hosts    []*Host
-
-	// TODO: add check config
+	check    Check
 
 	// Mutable state
 	disabled atomic.Bool
@@ -65,6 +64,7 @@ func (t *Table) Interval() time.Duration { return t.interval }
 func (t *Table) Timeout() time.Duration  { return t.timeout }
 func (t *Table) Disabled() bool          { return t.disabled.Load() }
 func (t *Table) Hosts() []*Host          { return t.hosts }
+func (t *Table) Check() Check            { return t.check }
 
 type Host struct {
 	id     int
@@ -85,28 +85,28 @@ func (h *Host) Parent() int        { return h.parent }
 func (h *Host) Prio() int          { return h.prio }
 func (h *Host) Ttl() time.Duration { return h.ttl }
 func (h *Host) Counters() HostCounters {
-	return *h.counters.Load().(*HostCounters)
+	return h.counters.Load().(HostCounters)
 }
 
 func (h *Host) AddSuccess() {
 	c := h.Counters()
 	c.Success++
 	c.Total++
-	h.counters.Store(&c)
+	h.counters.Store(c)
 }
 
 func (h *Host) AddFailure() {
 	c := h.Counters()
 	c.Failed++
 	c.Total++
-	h.counters.Store(&c)
+	h.counters.Store(c)
 }
 
 func (h *Host) AddUnknown() {
 	c := h.Counters()
 	c.Unknown++
 	c.Total++
-	h.counters.Store(&c)
+	h.counters.Store(c)
 }
 
 type HostCounters struct {

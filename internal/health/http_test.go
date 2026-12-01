@@ -10,7 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mikey-austin/nakatsugi/internal/config"
+	"github.com/mikey-austin/nakatsugi/internal/core"
+	"github.com/mikey-austin/nakatsugi/internal/ipc"
 )
 
 const (
@@ -24,23 +25,23 @@ func TestHttpChecker(t *testing.T) {
 	server, client, addr, port := newTestServer()
 	defer server.Close()
 	cases := []struct {
-		d config.Destination
+		tbl *core.Table
 		h bool
 		t bool
 	}{
-		{d: codeCheck(addr, port, 200, "/health1"), h: true, t: false},
-		{d: codeCheck(addr, port, 200, "/health2"), h: false, t: false},
-		{d: codeCheck(addr, port, 200, "/timeout"), h: false, t: true},
-		{d: digestCheck(addr, port, testMd5, "/timeout"), h: false, t: true},
-		{d: digestCheck(addr, port, testMd5, "/health1"), h: true, t: false},
-		{d: digestCheck(addr, port, testSha1, "/health1"), h: true, t: false},
-		{d: digestCheck(addr, port, testSha1, "/timeout"), h: false, t: true},
-		{d: digestCheck(addr, port, testMd5, "/health2"), h: false, t: false},
-		{d: digestCheck(addr, port, testSha1, "/health2"), h: false, t: false},
+		{tbl: codeCheck(addr, port, 200, "/health1"), h: true, t: false},
+		{tbl: codeCheck(addr, port, 200, "/health2"), h: false, t: false},
+		{tbl: codeCheck(addr, port, 200, "/timeout"), h: false, t: true},
+		{tbl: digestCheck(addr, port, testMd5, "/timeout"), h: false, t: true},
+		{tbl: digestCheck(addr, port, testMd5, "/health1"), h: true, t: false},
+		{tbl: digestCheck(addr, port, testSha1, "/health1"), h: true, t: false},
+		{tbl: digestCheck(addr, port, testSha1, "/timeout"), h: false, t: true},
+		{tbl: digestCheck(addr, port, testMd5, "/health2"), h: false, t: false},
+		{tbl: digestCheck(addr, port, testSha1, "/health2"), h: false, t: false},
 	}
 
 	for i, c := range cases {
-		httpDest, _ := NewHttpDestination(cases[i].d)
+		httpDest, _ := newHttpHost(cases[i].tbl)
 		timeout, _ := time.ParseDuration("20ms")
 		httpChecker := NewHttpChecker(client, timeout, port, httpDest, httpDest)
 
@@ -58,7 +59,7 @@ func TestHttpChecker(t *testing.T) {
 func TestInvalidDigest(t *testing.T) {
 	server, _, addr, port := newTestServer()
 	defer server.Close()
-	_, err := NewHttpDestination(digestCheck(addr, port, invalidDigest, "/"))
+	_, err := newHttpHost(digestCheck(addr, port, invalidDigest, "/"))
 	if err == nil {
 		t.Errorf("expected error during construction with an invalid expected digest")
 	}
@@ -66,43 +67,35 @@ func TestInvalidDigest(t *testing.T) {
 
 // Test data below
 
-func codeCheck(addr net.IP, port uint16, code int, path string) config.Destination {
-	table := config.Table{
-		Name: "t1",
-		Items: []*config.TableItem{
-			&config.TableItem{Type: config.IPv4Host, IP: addr}},
+func codeCheck(addr net.IP, port uint16, code int, path string) *core.Table {
+	var table *ipc.Table = &ipc.Table{
+		Name:  "t1",
+		Id:    1,
+		Port:  int32(port),
+		Hosts: []*ipc.Host{{Addr: addr}},
+		Check: &ipc.Table_HttpCode{
+			HttpCode: &ipc.CheckHttpCode{Path: path, Code: int32(code)}},
 	}
 
-	return config.Destination{
-		ToTable: &table,
-		Port:    port,
-		Check: &config.Check{
-			Type: config.CheckTypeHttpCode,
-			CheckHttpCode: &config.CheckHttpCode{
-				CheckHttpBase: config.CheckHttpBase{Path: path, Https: false},
-				Code:          code,
-			}},
-	}
+	sb := core.NewStateBuilder(0)
+	sb.FromSetTableMsg(&ipc.SetTableMessage{Table: table})
+	return sb.State().TableById(1)
 }
 
-func digestCheck(addr net.IP, port uint16, digest string, path string) config.Destination {
+func digestCheck(addr net.IP, port uint16, digest string, path string) *core.Table {
 	expected, _ := hex.DecodeString(digest)
-	table := config.Table{
-		Name: "t1",
-		Items: []*config.TableItem{
-			&config.TableItem{Type: config.IPv4Host, IP: addr}},
+	var table *ipc.Table = &ipc.Table{
+		Name:  "t1",
+		Id:    1,
+		Port:  int32(port),
+		Hosts: []*ipc.Host{{Addr: addr}},
+		Check: &ipc.Table_HttpDigest{
+			HttpDigest: &ipc.CheckHttpDigest{Path: path, Digest: expected}},
 	}
 
-	return config.Destination{
-		ToTable: &table,
-		Port:    port,
-		Check: &config.Check{
-			Type: config.CheckTypeHttpDigest,
-			CheckHttpDigest: &config.CheckHttpDigest{
-				CheckHttpBase: config.CheckHttpBase{Path: path, Https: false},
-				Digest:        expected,
-			}},
-	}
+	sb := core.NewStateBuilder(0)
+	sb.FromSetTableMsg(&ipc.SetTableMessage{Table: table})
+	return sb.State().TableById(1)
 }
 
 func newTestServer() (*httptest.Server, *http.Client, net.IP, uint16) {

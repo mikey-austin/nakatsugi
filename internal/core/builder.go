@@ -57,6 +57,26 @@ func (sb *StateBuilder) FromSetTableMsg(msg *ipc.SetTableMessage) error {
 		sb.state.hosts[t.hosts[i].id] = t.hosts[i]
 	}
 
+	// Now the check creation
+	switch {
+	case mt.GetHttpCode() != nil:
+		mc := mt.GetHttpCode()
+		t.check = CheckHttpCode{
+			path:     mc.Path,
+			hostname: mc.Hostname,
+			https:    mc.Https,
+			code:     mc.Code,
+		}
+	case mt.GetHttpDigest() != nil:
+		md := mt.GetHttpDigest()
+		t.check = CheckHttpDigest{
+			path:     md.Path,
+			hostname: md.Hostname,
+			https:    md.Https,
+			digest:   md.Digest,
+		}
+	}
+
 	return nil
 }
 
