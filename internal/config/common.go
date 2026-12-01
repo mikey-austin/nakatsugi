@@ -212,7 +212,7 @@ func (this *loader) newMode(ctx parser.IMtypeContext) (BalancerMode, error) {
 	return m, nil
 }
 
-func (this *loader) newCheck(ctx parser.ICheckContext) (*Check, error) {
+func (this *loader) newCheck(ctx parser.ICheckContext) (Check, error) {
 	var check Check
 
 	// TODO: add general override options and mode options
@@ -221,7 +221,6 @@ func (this *loader) newCheck(ctx parser.ICheckContext) (*Check, error) {
 	switch {
 	case ct.Chttpcode() != nil:
 		c := ct.Chttpcode()
-		check.Type = CheckTypeHttpCode
 		host, err := host(c.Chost())
 		if err != nil {
 			return nil, err
@@ -230,12 +229,11 @@ func (this *loader) newCheck(ctx parser.ICheckContext) (*Check, error) {
 		if err != nil {
 			return nil, err
 		}
-		base := CheckHttpBase{Path: unquote(c.QNAME()), Hostname: host, Https: false}
-		check.CheckHttpCode = &CheckHttpCode{CheckHttpBase: base, Code: code}
+		check = &CheckHttpCode{
+			Path: unquote(c.QNAME()), Hostname: host, Https: false, Code: code}
 		break
 	case ct.Chttpdigest() != nil:
 		c := ct.Chttpdigest()
-		check.Type = CheckTypeHttpDigest
 		host, err := host(c.Chost())
 		if err != nil {
 			return nil, err
@@ -245,13 +243,11 @@ func (this *loader) newCheck(ctx parser.ICheckContext) (*Check, error) {
 		if err != nil {
 			return nil, err
 		}
-
-		base := CheckHttpBase{Path: unquote(c.QNAME()), Hostname: host, Https: false}
-		check.CheckHttpDigest = &CheckHttpDigest{CheckHttpBase: base, Digest: digest}
+		check = &CheckHttpDigest{
+			Path: unquote(c.QNAME()), Hostname: host, Https: false, Digest: digest}
 		break
 	case ct.Chttpscode() != nil:
 		c := ct.Chttpscode()
-		check.Type = CheckTypeHttpCode
 		host, err := host(c.Chost())
 		if err != nil {
 			return nil, err
@@ -260,12 +256,11 @@ func (this *loader) newCheck(ctx parser.ICheckContext) (*Check, error) {
 		if err != nil {
 			return nil, err
 		}
-		base := CheckHttpBase{Path: unquote(c.QNAME()), Hostname: host, Https: true}
-		check.CheckHttpCode = &CheckHttpCode{CheckHttpBase: base, Code: code}
+		check = &CheckHttpCode{
+			Path: unquote(c.QNAME()), Hostname: host, Https: true, Code: code}
 		break
 	case ct.Chttpsdigest() != nil:
 		c := ct.Chttpsdigest()
-		check.Type = CheckTypeHttpDigest
 		host, err := host(c.Chost())
 		if err != nil {
 			return nil, err
@@ -275,13 +270,12 @@ func (this *loader) newCheck(ctx parser.ICheckContext) (*Check, error) {
 		if err != nil {
 			return nil, err
 		}
-
-		base := CheckHttpBase{Path: unquote(c.QNAME()), Hostname: host, Https: true}
-		check.CheckHttpDigest = &CheckHttpDigest{CheckHttpBase: base, Digest: digest}
+		check = &CheckHttpDigest{
+			Path: unquote(c.QNAME()), Hostname: host, Https: true, Digest: digest}
 		break
 	}
 
-	return &check, nil
+	return check, nil
 }
 
 func decodeDigest(encodedDigest string) ([]byte, error) {

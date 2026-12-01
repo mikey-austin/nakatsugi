@@ -79,7 +79,7 @@ type Destination struct {
 	Port     uint16
 	Interval time.Duration
 	Timeout  time.Duration
-	Check    *Check
+	Check    Check
 	Mode     BalancerMode
 }
 
@@ -103,31 +103,10 @@ type Redirect struct {
 }
 
 // Check types
-type CheckType int
-
-func (c CheckType) String() string {
-	switch c {
-	case CheckTypeHttpCode:
-		return "<check: http code>"
-	case CheckTypeHttpDigest:
-		return "<check: http digest>"
-	default:
-		return "<check: unknown>"
-	}
-}
-
-const (
-	CheckTypeHttpCode CheckType = iota
-	CheckTypeHttpDigest
-)
-
-type Check struct {
-	Type            CheckType
-	CheckHttpCode   *CheckHttpCode
-	CheckHttpDigest *CheckHttpDigest
-}
+type Check interface{}
 
 type CheckHttpBase struct {
+	Check
 	Path     string
 	Hostname string
 	Https    bool
@@ -149,9 +128,9 @@ type CheckHttpDigest struct {
 
 // Mode types
 type BalancerMode interface{}
-type ModeHash struct{ hash string }
-type ModeLeastStates struct{}
-type ModeLoadBalance struct{ name string }
-type ModeRandom struct{}
-type ModeRoundRobin struct{}
-type ModeSourceHash struct{ hash string }
+type ModeHash struct{ BalancerMode, hash string }
+type ModeLeastStates struct{ BalancerMode }
+type ModeLoadBalance struct{ BalancerMode, name string }
+type ModeRandom struct{ BalancerMode }
+type ModeRoundRobin struct{ BalancerMode }
+type ModeSourceHash struct{ BalancerMode, hash string }

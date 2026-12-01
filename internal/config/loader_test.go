@@ -267,68 +267,37 @@ redirect "r1" {
 			ToTable: &table,
 			Port:    777,
 			Mode:    &ModeHash{hash: "myhashvalue"},
-			Check: &Check{
-				Type: CheckTypeHttpCode,
-
-				CheckHttpCode: &CheckHttpCode{
-					CheckHttpBase: CheckHttpBase{Path: "/", Hostname: "example.com", Https: false},
-					Code:          200,
-				}},
+			Check:   &CheckHttpCode{Path: "/", Hostname: "example.com", Https: false, Code: 200},
 		},
 		&Destination{
 			ToTable: &table,
 			Port:    555, // Defaults to the listen port defined above it
 			Mode:    &ModeLeastStates{},
-			Check: &Check{
-				Type: CheckTypeHttpDigest,
-				CheckHttpDigest: &CheckHttpDigest{
-					CheckHttpBase: CheckHttpBase{Path: "/health", Hostname: "", Https: false},
-					Digest:        expectedMd5,
-				}},
+			Check:   &CheckHttpDigest{Path: "/health", Hostname: "", Https: false, Digest: expectedMd5},
 		},
 		&Destination{
 			ToTable: &table,
 			Port:    555, // Defaults to the listen port defined above it
 			Mode:    &ModeLoadBalance{name: "mybalancer"},
-			Check: &Check{
-				Type: CheckTypeHttpDigest,
-				CheckHttpDigest: &CheckHttpDigest{
-					CheckHttpBase: CheckHttpBase{Path: "/", Hostname: "", Https: true},
-					Digest:        expectedSha1,
-				}},
+			Check:   &CheckHttpDigest{Path: "/", Hostname: "", Https: true, Digest: expectedSha1},
 		},
 		&Destination{
 			ToTable: &table,
 			Port:    555, // Defaults to the listen port defined above it
 			Mode:    &ModeRandom{},
-			Check: &Check{
-				Type: CheckTypeHttpCode,
-				CheckHttpCode: &CheckHttpCode{
-					CheckHttpBase: CheckHttpBase{Path: "/", Hostname: "test.com", Https: true},
-					Code:          202,
-				}},
+			Check:   &CheckHttpCode{Path: "/", Hostname: "test.com", Https: true, Code: 202},
 		},
 		&Destination{
 			ToTable: &table,
 			Port:    555, // Defaults to the listen port defined above it
 			Mode:    &ModeRoundRobin{},
-			Check: &Check{
-				Type: CheckTypeHttpCode,
-				CheckHttpCode: &CheckHttpCode{
-					CheckHttpBase: CheckHttpBase{Path: "/", Hostname: "test.com", Https: true},
-					Code:          204,
-				}},
+			Check:   &CheckHttpCode{Path: "/", Hostname: "test.com", Https: true, Code: 204},
 		},
 		&Destination{
 			ToTable: &table,
 			Port:    555, // Defaults to the listen port defined above it
 			Mode:    &ModeSourceHash{hash: "mysourcehash"},
-			Check: &Check{
-				Type: CheckTypeHttpCode,
-				CheckHttpCode: &CheckHttpCode{
-					CheckHttpBase: CheckHttpBase{Path: "/", Hostname: "test.com", Https: true},
-					Code:          300,
-				}},
+			Check:   &CheckHttpCode{Path: "/", Hostname: "test.com", Https: true, Code: 300},
 		},
 	}
 
