@@ -14,6 +14,8 @@ const (
 func main() {
 
 	slog.SetLogLoggerLevel(slog.LevelDebug)
+	hcLogger := slog.Default().With("process", "hc")
+	slog.SetDefault(hcLogger)
 
 	// TODO: just stop on all signals for now
 	ctx, stop := signal.NotifyContext(context.Background())

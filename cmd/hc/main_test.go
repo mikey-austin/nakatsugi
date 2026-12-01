@@ -36,7 +36,7 @@ var table *ipc.Table = &ipc.Table{
 
 func TestShutdown(t *testing.T) {
 	hc, parentConn := startHealthCheckProcess(t)
-	expectMsg(t, parentConn, ipc.NewHeartBeatMsg())
+	expectMsg(t, parentConn, ipc.NewHeartBeatMsg(), false)
 	sendMsg(t, parentConn, ipc.NewShutdownMsg())
 	hc.Wait()
 }
@@ -47,15 +47,17 @@ func TestConfigReloadHarnes(t *testing.T) {
 	sendMsg(t, parentConn, ipc.NewSetTableMsg(generation, table))
 	sendMsg(t, parentConn, ipc.NewPrepareConfigReloadMsg(generation))
 
-	/*reply := expectMsg(t, parentConn, ipc.NewConfigReloadReadyMsg(generation, true))
-	if g := reply.GetConfigReloadReadyMsg().Generation; g != generation {
-		t.Errorf("generation mismatch in ready reply, expected %d, got %d", generation, g)
-	}*/
+	reply := expectMsg(t, parentConn, ipc.NewConfigReloadReadyMsg(generation, true), true)
+	if m := reply.GetConfigReloadReadyMsg(); m.Generation != generation || !m.Ready {
+		t.Errorf("expected ready reload reply, got %v", m)
+	}
 
 	sendMsg(t, parentConn, ipc.NewCommitConfigReloadMsg(generation))
-
+	sendMsg(t, parentConn, ipc.NewShutdownMsg())
 	hc.Wait()
 }
+
+// Test support routines
 
 func startHealthCheckProcess(t *testing.T) (*exec.Cmd, *ipc.Conn) {
 	fds, err := unix.Socketpair(unix.AF_LOCAL, unix.SOCK_DGRAM, 0)
@@ -81,11 +83,20 @@ func startHealthCheckProcess(t *testing.T) (*exec.Cmd, *ipc.Conn) {
 	return hc, parentConn
 }
 
-func expectMsg(t *testing.T, c *ipc.Conn, expected *ipc.IpcMessage) *ipc.IpcMessage {
+func expectMsg(t *testing.T, c *ipc.Conn, expected *ipc.IpcMessage, skipHb bool) *ipc.IpcMessage {
 	var msg ipc.IpcMessage
-	_, err := c.Recv(&msg)
-	if err != nil {
-		t.Fatal(err)
+	for {
+		_, err := c.Recv(&msg)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if skipHb && msg.GetHeartBeatMsg() != nil {
+			t.Log("skipping heartbeat message...")
+			continue
+		} else {
+			break
+		}
 	}
 
 	if !proto.Equal(expected, &msg) {
