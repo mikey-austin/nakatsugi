@@ -11,7 +11,7 @@ import (
 
 var foreground *bool = flag.Bool("d", false, "Do not daemonize. If this option is specified, nakatsugi will run in the foreground and log to stderr.")
 var configTest *bool = flag.Bool("n", false, "Configtest mode. Only check the configuration file for validity.")
-var configFile *string = flag.String("f", "/etc/nakatsugi.conf", "Specify an alternative configuration file. The default is /etc/nakatsugi.conf.")
+var configFile *string = flag.String("f", "/etc/nakatsugi.conf", "Specify an alternative configuration file.")
 
 func main() {
 	flag.Parse()
@@ -30,15 +30,11 @@ func main() {
 			d.LogTo(slog.Default())
 		}
 		os.Exit(1)
-	}
-
-	if *configTest {
+	} else if *configTest {
 		return
 	}
 
 	if *foreground {
 		// TODO: don't daemonize...
 	}
-
-	os.Exit(0)
 }
