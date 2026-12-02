@@ -28,7 +28,7 @@ table <mytable> { \
 # A disabled table
 table <dtable> disable { $myvar }
 `
-	config, error := NewConfigFromReader(strings.NewReader(c))
+	config, _, error := NewConfigFromReader(strings.NewReader(c))
 	if error != nil {
 		t.Errorf("could not load config: %v", error)
 	}
@@ -87,7 +87,7 @@ table <mytable> { \
     10.23.4.1 parent 7 ip ttl 21 retry 5 priority 27, \
     ::ffff:c000:0280 ip ttl 34 parent 8 retry 8 priority 34 }
 `
-	config, error := NewConfigFromReader(strings.NewReader(c))
+	config, _, error := NewConfigFromReader(strings.NewReader(c))
 	if error != nil {
 		t.Errorf("could not load config: %v", error)
 	}
@@ -126,7 +126,7 @@ redirect "tcpsingle" {
     listen on 10.23.1.2 port 555
 }
 `
-	config, error := NewConfigFromReader(strings.NewReader(c))
+	config, _, error := NewConfigFromReader(strings.NewReader(c))
 	if error != nil {
 		t.Errorf("could not load config: %v", error)
 	}
@@ -242,7 +242,7 @@ redirect "r1" {
         check https "/" host test.com code 300
 }
 `
-	config, error := NewConfigFromReader(strings.NewReader(c))
+	config, _, error := NewConfigFromReader(strings.NewReader(c))
 	if error != nil {
 		t.Fatalf("could not load config: %v", error)
 	}
