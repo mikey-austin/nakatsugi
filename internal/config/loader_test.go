@@ -20,9 +20,9 @@ timeout 210 # millis
 socket "/tmp/my.sock"
 
 # A normal table over multiple lines
-table <mytable> { \
-    x.org, \
-    $myvar, \
+table <mytable> {
+    x.org,
+    $myvar,
 }
 
 # A disabled table
@@ -82,9 +82,9 @@ table <dtable> disable { $myvar }
 
 func TestTableItemOpts(t *testing.T) {
 	c := `
-table <mytable> { \
-    x.org ip ttl 12 parent 5 priority 23 retry 3, \
-    10.23.4.1 parent 7 ip ttl 21 retry 5 priority 27, \
+table <mytable> {
+    x.org ip ttl 12 parent 5 priority 23 retry 3,
+    10.23.4.1 parent 7 ip ttl 21 retry 5 priority 27,
     ::ffff:c000:0280 ip ttl 34 parent 8 retry 8 priority 34 }
 `
 	config, _, error := NewConfigFromReader(strings.NewReader(c))

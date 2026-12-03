@@ -14,6 +14,10 @@ var configTest *bool = flag.Bool("n", false, "Configtest mode. Only check the co
 var configFile *string = flag.String("f", "/etc/nakatsugi.conf", "Specify an alternative configuration file.")
 
 func main() {
+	logger := slog.Default().With("process", "nakatsugi")
+	slog.SetLogLoggerLevel(slog.LevelDebug)
+	slog.SetDefault(logger)
+
 	flag.Parse()
 
 	cf, err := os.OpenFile(*configFile, os.O_RDONLY, 0)
@@ -27,7 +31,7 @@ func main() {
 			slog.Error("could not parse config", "err", err)
 		}
 		for _, d := range diags {
-			d.LogTo(slog.Default())
+			d.LogTo(logger)
 		}
 		os.Exit(1)
 	} else if *configTest {
@@ -37,4 +41,15 @@ func main() {
 	if *foreground {
 		// TODO: don't daemonize...
 	}
+
+	// Initiatlize all child processes, including all ipc between them
+	// - hc: health check process
+	// - cp: control plane process
+	// - dp: data plane processes (pre-forked workers, more than one)
+
+	// Send configuration to the children
+
+	// Set up signal handling and graceful shutdown
+
+	// Catch HUP signal and implement reloading by bumping state generation
 }

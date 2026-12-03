@@ -29,9 +29,9 @@ socket: SOCKET QNAME ;
 // log level
 
 // Tables
-table: TABLE tname tdisable? LCURLY tlist RCURLY ;
+table: TABLE tname tdisable? LCURLY NEWLINE? tlist RCURLY ;
 tname: LANGLE NAME RANGLE ;
-tlist: (titem (COMMA titem)* COMMA?)? ;
+tlist: (titem (COMMA NEWLINE? titem)* COMMA? NEWLINE?)? ;
 titem
     : var topts*
     | NAME topts*
@@ -49,7 +49,7 @@ toptpriority: PRIORITY NUMBER ;
 toptretry: RETRY NUMBER ;
 
 // Listen
-listen: LISTEN ON NAME proto? lport interface? ; 
+listen: LISTEN ON NAME proto? lport interface? ;
 port: PORT NUMBER ;
 portrange: PORT NAME ; // eg 111:114
 lport

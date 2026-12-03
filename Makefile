@@ -22,7 +22,7 @@ vet:
 		./cmd/hc \
 		./cmd/nakatsugi
 
-test: hc nakatsugi
+test: generate hc nakatsugi
 	go test ./internal/config \
 		./internal/parser \
 		./internal/health \

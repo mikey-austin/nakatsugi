@@ -20,9 +20,9 @@ timeout 210 # millis
 socket "/tmp/my.sock"
 
 # A normal table over multiple lines
-table <mytable> { \
-    x.org, \
-    $myvar, \
+table <mytable> {
+    x.org,
+    $myvar,
 }
 
 # A disabled table
