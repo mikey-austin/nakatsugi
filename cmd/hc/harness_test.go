@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"sync"
 	"testing"
 	"time"
 
@@ -34,15 +35,20 @@ func TestHealthCheckHarness(t *testing.T) {
 	sb.FromSetTableMsg(&ipc.SetTableMessage{Table: table})
 	state := sb.State()
 
-	var reported struct {
-		host *core.Host
-		from core.HostStatus
-		to   core.HostStatus
-	}
+	var mu sync.Mutex
+	reportedFailed, reportedDegraded, reportedHealthy := 0, 0, 0
 	reportChange := func(host *core.Host, from core.HostStatus, to core.HostStatus) {
-		reported.host = host
-		reported.from = from
-		reported.to = to
+		mu.Lock()
+		defer mu.Unlock()
+
+		switch to {
+		case core.HOST_FAILED:
+			reportedFailed++
+		case core.HOST_DEGRADED:
+			reportedDegraded++
+		case core.HOST_HEALTHY:
+			reportedHealthy++
+		}
 	}
 
 	currTime := time.Now()
@@ -64,6 +70,9 @@ func TestHealthCheckHarness(t *testing.T) {
 
 	// First check run
 	harness.runChecks(context.TODO())
+	eq(t, "run[0]: reported healthy", 0, reportedHealthy)
+	eq(t, "run[0]: reported failed", 1, reportedFailed)
+	eq(t, "run[0]: reported degraded", 1, reportedDegraded)
 
 	h1, h2 := state.HostById(0), state.HostById(1)
 	eq(t, "run[0]: h1 status", core.HOST_DEGRADED, h1.Status())
@@ -79,6 +88,9 @@ func TestHealthCheckHarness(t *testing.T) {
 
 	// Second check run
 	harness.runChecks(context.TODO())
+	eq(t, "run[1]: reported healthy", 2, reportedHealthy)
+	eq(t, "run[1]: reported failed", 1, reportedFailed)
+	eq(t, "run[1]: reported degraded", 1, reportedDegraded)
 
 	h1, h2 = state.HostById(0), state.HostById(1)
 	eq(t, "run[1]: h1 status", core.HOST_HEALTHY, h1.Status())
