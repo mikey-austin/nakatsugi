@@ -41,7 +41,7 @@ func TestShutdown(t *testing.T) {
 	hc.Wait()
 }
 
-func TestConfigReloadHarnes(t *testing.T) {
+func TestConfigReloadHarness(t *testing.T) {
 	hc, parentConn := startHealthCheckProcess(t)
 	sendMsg(t, parentConn, ipc.NewStartConfigReloadMsg(generation))
 	sendMsg(t, parentConn, ipc.NewSetTableMsg(generation, table))

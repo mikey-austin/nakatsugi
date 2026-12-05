@@ -17,34 +17,30 @@ import (
 	"github.com/mikey-austin/nakatsugi/internal/core"
 )
 
-type HttpChecker struct {
-	verifier   CheckVerifier
-	reqBuilder CheckRequestBuilder
-	client     *http.Client
-	timeout    time.Duration
-	port       uint16
+type httpChecker struct {
+	httpHost *httpHost
+	client   *http.Client
+	timeout  time.Duration
+	port     uint16
 }
 
-func NewHttpChecker(
+func newHttpChecker(
 	client *http.Client,
 	timeout time.Duration,
 	port uint16,
-	verifier CheckVerifier,
-	reqBuilder CheckRequestBuilder) *HttpChecker {
-
-	return &HttpChecker{
-		verifier:   verifier,
-		reqBuilder: reqBuilder,
-		client:     client,
-		timeout:    timeout,
-		port:       port,
+	httpHost *httpHost) *httpChecker {
+	return &httpChecker{
+		httpHost: httpHost,
+		client:   client,
+		timeout:  timeout,
+		port:     port,
 	}
 }
 
-func (h *HttpChecker) CheckHealth(addr net.IP) *CheckResult {
-	ctx, cancel := context.WithTimeout(context.Background(), h.timeout)
+func (h *httpChecker) CheckHealth(ctx context.Context, addr net.IP) *CheckResult {
+	ctx, cancel := context.WithTimeout(ctx, h.timeout)
 	defer cancel()
-	req, err := h.reqBuilder.NewRequest(ctx, addr, h.port)
+	req, err := h.httpHost.newRequest(ctx, addr, h.port)
 	if err != nil {
 		return NewUnknownCheckResult(err)
 	}
@@ -57,7 +53,7 @@ func (h *HttpChecker) CheckHealth(addr net.IP) *CheckResult {
 		return NewErrorCheckResult(e)
 	}
 
-	return h.verifier.Verify(resp)
+	return h.httpHost.verifyResponse(resp)
 }
 
 type httpHost struct {
@@ -107,7 +103,7 @@ func newHttpHost(table *core.Table) (*httpHost, error) {
 	return &h, nil
 }
 
-func (h *httpHost) Verify(resp *http.Response) *CheckResult {
+func (h *httpHost) verifyResponse(resp *http.Response) *CheckResult {
 	res, err := h.verify(resp)
 	if err != nil {
 		return NewUnknownCheckResult(err)
@@ -141,7 +137,7 @@ func (h *httpHost) verifyByCode(code int, resp *http.Response) (*CheckResult, er
 		fmt.Errorf("health check http status code mismatch: expected %d but got %d", code, resp.StatusCode)), nil
 }
 
-func (h *httpHost) NewRequest(ctx context.Context, addr net.IP, port uint16) (*http.Request, error) {
+func (h *httpHost) newRequest(ctx context.Context, addr net.IP, port uint16) (*http.Request, error) {
 	url := url.URL{
 		Scheme: h.scheme,
 		Host:   net.JoinHostPort(addr.String(), strconv.Itoa(int(port))),

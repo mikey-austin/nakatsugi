@@ -12,7 +12,7 @@ import (
 	"github.com/mikey-austin/nakatsugi/internal/ipc"
 )
 
-type Engine struct {
+type engine struct {
 	parentConn   *ipc.Conn
 	wg           sync.WaitGroup
 	stopped      atomic.Bool
@@ -20,11 +20,12 @@ type Engine struct {
 	hbInterval   time.Duration
 	state        atomic.Pointer[core.State]
 	staged       atomic.Pointer[core.StateBuilder]
+	harnes       checkHarness
 	shutdownHook func()
 }
 
-func NewEngine(parentFd int, shutdownHook func()) *Engine {
-	return &Engine{
+func newEngine(parentFd int, shutdownHook func()) *engine {
+	return &engine{
 		parentConn:   initConn(parentFd),
 		done:         make(chan bool),
 		hbInterval:   5 * time.Second,
@@ -32,11 +33,11 @@ func NewEngine(parentFd int, shutdownHook func()) *Engine {
 	}
 }
 
-func (e *Engine) Done() <-chan bool {
+func (e *engine) Done() <-chan bool {
 	return e.done
 }
 
-func (e *Engine) Start(ctx context.Context) error {
+func (e *engine) Start(ctx context.Context) error {
 	go func() {
 		slog.Info("starting health check engine")
 		e.wg.Go(func() { e.listenOnParentConn(ctx) })
@@ -49,7 +50,7 @@ func (e *Engine) Start(ctx context.Context) error {
 	return nil
 }
 
-func (e *Engine) healthChecks(ctx context.Context) {
+func (e *engine) healthChecks(ctx context.Context) {
 	for ctx.Err() == nil && !e.stopped.Load() {
 		if s := e.state.Load(); s == nil {
 			slog.Debug("no state configured yet")
@@ -61,7 +62,7 @@ func (e *Engine) healthChecks(ctx context.Context) {
 	slog.Info("stopping healthchecks...")
 }
 
-func (e *Engine) heartBeats(ctx context.Context) {
+func (e *engine) heartBeats(ctx context.Context) {
 	for ctx.Err() == nil && !e.stopped.Load() {
 		heartBeatMsg := ipc.NewHeartBeatMsg()
 		slog.Debug("sending heartbeat")
@@ -77,7 +78,7 @@ func (e *Engine) heartBeats(ctx context.Context) {
 	slog.Info("stopping heartbeats...")
 }
 
-func (e *Engine) listenOnParentConn(ctx context.Context) {
+func (e *engine) listenOnParentConn(ctx context.Context) {
 	for ctx.Err() == nil && !e.stopped.Load() {
 		slog.Info("checking for new parent messages...")
 
@@ -95,7 +96,7 @@ func (e *Engine) listenOnParentConn(ctx context.Context) {
 	}
 }
 
-func (e *Engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
+func (e *engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 	switch {
 	case msg.GetShutdownMsg() != nil:
 		slog.Info("received shutdown message from parent")
@@ -155,13 +156,13 @@ func (e *Engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 	return nil
 }
 
-func (e *Engine) commitStagedState() {
+func (e *engine) commitStagedState() {
 	nextState := e.staged.Swap(nil).State()
 	e.state.Store(nextState)
 	slog.Info("state commited", "gen", nextState.Generation())
 }
 
-func (e *Engine) sendConfigReloadReady(nextGen int32, ready bool) {
+func (e *engine) sendConfigReloadReady(nextGen int32, ready bool) {
 	configReloadReadyMsg := ipc.NewConfigReloadReadyMsg(nextGen, ready)
 	err := e.parentConn.Send(configReloadReadyMsg)
 	if err != nil {

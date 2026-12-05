@@ -73,43 +73,84 @@ type Host struct {
 	parent int
 	prio   int
 	ttl    time.Duration
-
-	// Mutable state
-	counters atomic.Value
+	state  atomic.Value
+	table  *Table
 }
 
-func (h *Host) Id() int            { return h.id }
-func (h *Host) Addr() net.IP       { return h.addr }
-func (h *Host) Retry() int         { return h.retry }
-func (h *Host) Parent() int        { return h.parent }
-func (h *Host) Prio() int          { return h.prio }
-func (h *Host) Ttl() time.Duration { return h.ttl }
-func (h *Host) Counters() HostCounters {
-	return h.counters.Load().(HostCounters)
+func (h *Host) Id() int               { return h.id }
+func (h *Host) Addr() net.IP          { return h.addr }
+func (h *Host) Retry() int            { return h.retry }
+func (h *Host) Parent() int           { return h.parent }
+func (h *Host) Prio() int             { return h.prio }
+func (h *Host) Ttl() time.Duration    { return h.ttl }
+func (h *Host) CheckAfter() time.Time { return h.hostState().checkAfter }
+
+func (h *Host) IsCheckDue(at time.Time) bool {
+	return h.hostState().checkAfter.Compare(at) < 0
 }
 
-func (h *Host) AddSuccess() {
-	c := h.Counters()
-	c.Success++
-	c.Total++
-	h.counters.Store(c)
+func (h *Host) Status() HostStatus {
+	hs := h.hostState()
+	if hs.consecutiveErrors == 0 && hs.Total > 0 {
+		return HOST_HEALTHY
+	} else if hs.consecutiveErrors > h.retry {
+		return HOST_FAILED
+	} else if hs.consecutiveErrors > 0 {
+		return HOST_DEGRADED
+	}
+
+	return HOST_UNKNOWN
 }
 
-func (h *Host) AddFailure() {
-	c := h.Counters()
-	c.Failed++
-	c.Total++
-	h.counters.Store(c)
+func (h *Host) AddSuccess(d time.Duration) {
+	hs := h.hostState()
+	hs.lastDuration = d
+	hs.consecutiveErrors = 0
+	hs.Success++
+	hs.Total++
+	hs.checkAfter = time.Now().Add(h.table.interval)
+	h.state.Store(hs)
 }
 
-func (h *Host) AddUnknown() {
-	c := h.Counters()
-	c.Unknown++
-	c.Total++
-	h.counters.Store(c)
+func (h *Host) AddFailure(d time.Duration) {
+	hs := h.hostState()
+	hs.lastDuration = d
+	hs.consecutiveErrors++
+	hs.Failed++
+	hs.Total++
+	hs.checkAfter = time.Now().Add(h.table.interval)
+	h.state.Store(hs)
 }
 
-type HostCounters struct {
+func (h *Host) AddUnknown(d time.Duration) {
+	hs := h.hostState()
+	hs.lastDuration = d
+	hs.Unknown++
+	hs.Total++
+	hs.checkAfter = time.Now().Add(h.table.interval)
+	h.state.Store(hs)
+}
+
+func (h *Host) hostState() *HostState {
+	return h.state.Load().(*HostState)
+}
+
+type HostStatus int
+
+const (
+	HOST_HEALTHY HostStatus = iota
+	HOST_DEGRADED
+	HOST_FAILED
+	HOST_UNKNOWN
+)
+
+type HostState struct {
+	// Private state
+	checkAfter        time.Time
+	consecutiveErrors int
+	lastDuration      time.Duration
+
+	// Public counters
 	Success int
 	Failed  int
 	Unknown int

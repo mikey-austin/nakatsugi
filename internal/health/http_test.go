@@ -1,6 +1,7 @@
 package health
 
 import (
+	"context"
 	"encoding/hex"
 	"net"
 	"net/http"
@@ -41,11 +42,11 @@ func TestHttpChecker(t *testing.T) {
 	}
 
 	for i, c := range cases {
-		httpDest, _ := newHttpHost(cases[i].tbl)
+		httpHost, _ := newHttpHost(cases[i].tbl)
 		timeout, _ := time.ParseDuration("20ms")
-		httpChecker := NewHttpChecker(client, timeout, port, httpDest, httpDest)
+		httpChecker := newHttpChecker(client, timeout, port, httpHost)
 
-		res := httpChecker.CheckHealth(addr)
+		res := httpChecker.CheckHealth(context.TODO(), addr)
 		if c.h != res.IsHealthy() {
 			t.Errorf("TestHttpChecker[%d]: Expected %v check result, got %v", i, c.h, res)
 		}

@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"sync/atomic"
+	"time"
 
 	"github.com/mikey-austin/nakatsugi/internal/ipc"
 )
@@ -44,16 +45,19 @@ func (sb *StateBuilder) FromSetTableMsg(msg *ipc.SetTableMessage) error {
 
 	for i, mh := range mt.Hosts {
 		t.hosts[i] = &Host{
-			id:       int(mh.Id),
-			addr:     mh.Addr,
-			retry:    int(mh.Retry),
-			parent:   int(mh.Parent),
-			prio:     int(mh.Prio),
-			ttl:      mh.Ttl.AsDuration(),
-			counters: atomic.Value{},
+			id:     int(mh.Id),
+			addr:   mh.Addr,
+			table:  &t,
+			retry:  int(mh.Retry),
+			parent: int(mh.Parent),
+			prio:   int(mh.Prio),
+			ttl:    mh.Ttl.AsDuration(),
+			state:  atomic.Value{},
 		}
 
-		t.hosts[i].counters.Store(&HostCounters{})
+		t.hosts[i].state.Store(&HostState{
+			checkAfter: time.Now().Add(t.interval),
+		})
 		sb.state.hosts[t.hosts[i].id] = t.hosts[i]
 	}
 

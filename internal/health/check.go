@@ -4,19 +4,10 @@ import (
 	"context"
 	"fmt"
 	"net"
-	"net/http"
 )
 
 type Checker interface {
-	CheckHealth(net.IP) *CheckResult
-}
-
-type CheckVerifier interface {
-	Verify(*http.Response) *CheckResult
-}
-
-type CheckRequestBuilder interface {
-	NewRequest(context.Context, net.IP, uint16) (*http.Request, error)
+	CheckHealth(context.Context, net.IP) *CheckResult
 }
 
 type CheckResultStatus int
