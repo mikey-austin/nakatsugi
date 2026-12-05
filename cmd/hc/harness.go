@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -14,6 +15,7 @@ type checkHarness struct {
 	state        *core.State
 	now          func() time.Time
 	reportChange func(host *core.Host, from core.HostStatus, to core.HostStatus)
+	logger       *slog.Logger
 }
 
 func newCheckHarness(
@@ -35,6 +37,7 @@ func newCheckHarness(
 		state:        s,
 		now:          now,
 		reportChange: reportChange,
+		logger:       slog.Default().With("component", "hc-harness"),
 	}, nil
 }
 
@@ -56,6 +59,7 @@ func (h *checkHarness) runChecks(ctx context.Context) {
 	for tid, checker := range h.checkers {
 		table := h.state.TableById(tid)
 		if !table.Disabled() {
+			h.logger.Debug("running table checks", "table", table.Name(), "tid", table.Id())
 			wg.Go(func() { h.runTableChecks(ctx, table, checker) })
 		}
 	}
@@ -68,7 +72,17 @@ func (h *checkHarness) runTableChecks(ctx context.Context, table *core.Table, ch
 	at := h.now()
 	for _, host := range table.Hosts() {
 		if host.IsCheckDue(at) {
+			h.logger.Debug("host check due",
+				"host", host.Addr(),
+				"hid", host.Id(),
+				"at", at)
 			wg.Go(func() { h.runHostCheck(ctx, host, checker) })
+		} else {
+			h.logger.Debug("host NOT due yet",
+				"host", host.Addr(),
+				"hid", host.Id(),
+				"at", at,
+				"remaining", host.CheckAfter().Sub(at))
 		}
 	}
 	wg.Wait()
@@ -83,15 +97,21 @@ func (h *checkHarness) runHostCheck(ctx context.Context, host *core.Host, checke
 
 	switch {
 	case result.IsHealthy():
-		host.AddSuccess(duration)
+		host.AddSuccess(duration, h.now())
 	case result.IsTimedOut() || result.Error() != nil:
-		host.AddFailure(duration)
+		host.AddFailure(duration, h.now())
 	case result.IsUnknown():
-		host.AddUnknown(duration)
+		host.AddUnknown(duration, h.now())
 	}
 
 	to := host.Status()
 	if to != from {
+		h.logger.Info("host status change",
+			"host", host.Addr(),
+			"hid", host.Id(),
+			"duration", duration,
+			"from", from,
+			"to", to)
 		h.reportChange(host, from, to)
 	}
 }

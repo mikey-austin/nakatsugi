@@ -84,6 +84,7 @@ func (h *Host) Parent() int           { return h.parent }
 func (h *Host) Prio() int             { return h.prio }
 func (h *Host) Ttl() time.Duration    { return h.ttl }
 func (h *Host) CheckAfter() time.Time { return h.hostState().checkAfter }
+func (h *Host) HostState() HostState  { return *h.hostState() }
 
 func (h *Host) IsCheckDue(at time.Time) bool {
 	return h.hostState().checkAfter.Compare(at) < 0
@@ -102,32 +103,32 @@ func (h *Host) Status() HostStatus {
 	return HOST_UNKNOWN
 }
 
-func (h *Host) AddSuccess(d time.Duration) {
+func (h *Host) AddSuccess(d time.Duration, at time.Time) {
 	hs := h.hostState()
 	hs.lastDuration = d
 	hs.consecutiveErrors = 0
 	hs.Success++
 	hs.Total++
-	hs.checkAfter = time.Now().Add(h.table.interval)
+	hs.checkAfter = at.Add(h.table.interval)
 	h.state.Store(hs)
 }
 
-func (h *Host) AddFailure(d time.Duration) {
+func (h *Host) AddFailure(d time.Duration, at time.Time) {
 	hs := h.hostState()
 	hs.lastDuration = d
 	hs.consecutiveErrors++
 	hs.Failed++
 	hs.Total++
-	hs.checkAfter = time.Now().Add(h.table.interval)
+	hs.checkAfter = at.Add(h.table.interval)
 	h.state.Store(hs)
 }
 
-func (h *Host) AddUnknown(d time.Duration) {
+func (h *Host) AddUnknown(d time.Duration, at time.Time) {
 	hs := h.hostState()
 	hs.lastDuration = d
 	hs.Unknown++
 	hs.Total++
-	hs.checkAfter = time.Now().Add(h.table.interval)
+	hs.checkAfter = at.Add(h.table.interval)
 	h.state.Store(hs)
 }
 
@@ -136,6 +137,19 @@ func (h *Host) hostState() *HostState {
 }
 
 type HostStatus int
+
+func (hs HostStatus) String() string {
+	switch hs {
+	case HOST_HEALTHY:
+		return "HOST_HEALTHY"
+	case HOST_DEGRADED:
+		return "HOST_DEGRADED"
+	case HOST_FAILED:
+		return "HOST_FAILED"
+	default:
+		return "HOST_UNKNOWN"
+	}
+}
 
 const (
 	HOST_HEALTHY HostStatus = iota
