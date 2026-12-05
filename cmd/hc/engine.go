@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/mikey-austin/nakatsugi/internal/core"
+	"github.com/mikey-austin/nakatsugi/internal/health"
 	"github.com/mikey-austin/nakatsugi/internal/ipc"
 )
 
@@ -20,7 +21,7 @@ type engine struct {
 	hbInterval   time.Duration
 	state        atomic.Pointer[core.State]
 	staged       atomic.Pointer[core.StateBuilder]
-	harnes       checkHarness
+	harness      atomic.Pointer[checkHarness]
 	shutdownHook func()
 }
 
@@ -52,10 +53,14 @@ func (e *engine) Start(ctx context.Context) error {
 
 func (e *engine) healthChecks(ctx context.Context) {
 	for ctx.Err() == nil && !e.stopped.Load() {
-		if s := e.state.Load(); s == nil {
-			slog.Debug("no state configured yet")
+		if harness := e.harness.Load(); harness == nil {
+			slog.Debug("no harness configured yet")
 			sleepWithContext(ctx, e.hbInterval)
-			continue
+		} else {
+			harness.runChecks(ctx)
+			nextRunIn := harness.durationUntilNextRun()
+			slog.Debug("finished check runs", "nextRun", nextRunIn)
+			sleepWithContext(ctx, nextRunIn)
 		}
 	}
 
@@ -147,7 +152,10 @@ func (e *engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 		if staged == nil || nextGen != int32(staged.State().Generation()) {
 			slog.Warn("unexpected commit config reload message")
 		} else {
-			e.commitStagedState()
+			err := e.commitStagedState()
+			if err != nil {
+				return err
+			}
 		}
 	default:
 		slog.Debug("received parent message", "msg", msg)
@@ -156,10 +164,19 @@ func (e *engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 	return nil
 }
 
-func (e *engine) commitStagedState() {
+func (e *engine) commitStagedState() error {
 	nextState := e.staged.Swap(nil).State()
+	harness, err := newCheckHarness(
+		nextState, time.Now, health.NewChecker, func(*core.Host, core.HostStatus, core.HostStatus) {})
+	if err != nil {
+		return err
+	}
+
 	e.state.Store(nextState)
+	e.harness.Store(harness)
+
 	slog.Info("state commited", "gen", nextState.Generation())
+	return nil
 }
 
 func (e *engine) sendConfigReloadReady(nextGen int32, ready bool) {

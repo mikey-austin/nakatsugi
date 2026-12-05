@@ -56,7 +56,7 @@ func (sb *StateBuilder) FromSetTableMsg(msg *ipc.SetTableMessage) error {
 		}
 
 		t.hosts[i].state.Store(&HostState{
-			checkAfter: time.Now().Add(t.interval),
+			nextCheckAt: time.Now().Add(t.interval),
 		})
 		sb.state.hosts[t.hosts[i].id] = t.hosts[i]
 	}

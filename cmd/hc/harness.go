@@ -43,14 +43,18 @@ func newCheckHarness(
 
 // Find the minimum time between now and the next host
 // check we need to run.
-func (h *checkHarness) checkAfter() time.Time {
-	closestCheck := h.now().Add(1 * time.Minute)
+func (h *checkHarness) nextCheckAt() time.Time {
+	earliestCheck := h.now().Add(1 * time.Minute)
 	for _, host := range h.state.Hosts() {
-		if closestCheck.Compare(host.CheckAfter()) > 0 {
-			closestCheck = host.CheckAfter()
+		if earliestCheck.Compare(host.NextCheckAt()) > 0 {
+			earliestCheck = host.NextCheckAt()
 		}
 	}
-	return closestCheck
+	return earliestCheck
+}
+
+func (h *checkHarness) durationUntilNextRun() time.Duration {
+	return h.nextCheckAt().Sub(h.now())
 }
 
 // Run all table checks concurrently
@@ -69,20 +73,20 @@ func (h *checkHarness) runChecks(ctx context.Context) {
 // Run each host check within each table concurrently
 func (h *checkHarness) runTableChecks(ctx context.Context, table *core.Table, checker health.Checker) {
 	var wg sync.WaitGroup
-	at := h.now()
+	now := h.now()
 	for _, host := range table.Hosts() {
-		if host.IsCheckDue(at) {
+		if host.IsCheckDue(now) {
 			h.logger.Debug("host check due",
 				"host", host.Addr(),
 				"hid", host.Id(),
-				"at", at)
+				"at", now)
 			wg.Go(func() { h.runHostCheck(ctx, host, checker) })
 		} else {
 			h.logger.Debug("host NOT due yet",
 				"host", host.Addr(),
 				"hid", host.Id(),
-				"at", at,
-				"remaining", host.CheckAfter().Sub(at))
+				"at", now,
+				"remaining", host.NextCheckAt().Sub(now))
 		}
 	}
 	wg.Wait()
