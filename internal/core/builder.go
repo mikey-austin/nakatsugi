@@ -65,7 +65,7 @@ func (sb *StateBuilder) FromSetTableMsg(msg *ipc.SetTableMessage) error {
 	switch {
 	case mt.GetHttpCode() != nil:
 		mc := mt.GetHttpCode()
-		t.check = CheckHttpCode{
+		t.check = &CheckHttpCode{
 			path:     mc.Path,
 			hostname: mc.Hostname,
 			https:    mc.Https,
@@ -73,7 +73,7 @@ func (sb *StateBuilder) FromSetTableMsg(msg *ipc.SetTableMessage) error {
 		}
 	case mt.GetHttpDigest() != nil:
 		md := mt.GetHttpDigest()
-		t.check = CheckHttpDigest{
+		t.check = &CheckHttpDigest{
 			path:     md.Path,
 			hostname: md.Hostname,
 			https:    md.Https,

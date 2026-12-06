@@ -97,6 +97,7 @@ func (e *engine) listenOnParentConn(ctx context.Context) {
 		err = e.handleMsg(ctx, &msg)
 		if err != nil {
 			slog.Error("error processing parent message", "err", err)
+			e.initiateShutdown()
 		}
 	}
 }
@@ -105,8 +106,7 @@ func (e *engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 	switch {
 	case msg.GetShutdownMsg() != nil:
 		slog.Info("received shutdown message from parent")
-		e.stopped.Store(true)
-		e.shutdownHook()
+		e.initiateShutdown()
 	case msg.GetStartConfigReloadMsg() != nil:
 		state := e.state.Load()
 		staged := e.staged.Load()
@@ -164,10 +164,16 @@ func (e *engine) handleMsg(_ context.Context, msg *ipc.IpcMessage) error {
 	return nil
 }
 
+func (e *engine) initiateShutdown() {
+	slog.Info("initiating shutdown...")
+	e.stopped.Store(true)
+	e.shutdownHook()
+}
+
 func (e *engine) commitStagedState() error {
 	nextState := e.staged.Swap(nil).State()
 	harness, err := newCheckHarness(
-		nextState, time.Now, health.NewChecker, func(*core.Host, core.HostStatus, core.HostStatus) {})
+		nextState, time.Now, health.NewChecker, e.reportChange)
 	if err != nil {
 		return err
 	}
@@ -177,6 +183,10 @@ func (e *engine) commitStagedState() error {
 
 	slog.Info("state commited", "gen", nextState.Generation())
 	return nil
+}
+
+func (e *engine) reportChange(host *core.Host, from core.HostStatus, to core.HostStatus) {
+	// TODO: emit messages with host changes to the control plane
 }
 
 func (e *engine) sendConfigReloadReady(nextGen int32, ready bool) {

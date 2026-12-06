@@ -67,12 +67,12 @@ func newHttpHost(table *core.Table) (*httpHost, error) {
 	var h httpHost
 	var base *core.CheckHttpBase
 
-	if c, ok := table.Check().(core.CheckHttpCode); ok {
+	if c, ok := table.Check().(*core.CheckHttpCode); ok {
 		base = &c.CheckHttpBase
 		h.verify = func(resp *http.Response) (*CheckResult, error) {
 			return h.verifyByCode(int(c.Code()), resp)
 		}
-	} else if c, ok := table.Check().(core.CheckHttpDigest); ok {
+	} else if c, ok := table.Check().(*core.CheckHttpDigest); ok {
 		base = &c.CheckHttpBase
 		expected := c.Digest()
 		var hash func() hash.Hash

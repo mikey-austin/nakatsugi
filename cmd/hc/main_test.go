@@ -32,6 +32,12 @@ var table *ipc.Table = &ipc.Table{
 			Ttl:    durationpb.New(62 * time.Second),
 		},
 	},
+	Check: &ipc.Table_HttpCode{
+		HttpCode: &ipc.CheckHttpCode{
+			Https:    false,
+			Hostname: "myhost",
+			Path:     "/",
+			Code:     200}},
 }
 
 func TestShutdown(t *testing.T) {

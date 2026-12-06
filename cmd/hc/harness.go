@@ -63,7 +63,9 @@ func (h *checkHarness) runChecks(ctx context.Context) {
 	for tid, checker := range h.checkers {
 		table := h.state.TableById(tid)
 		if !table.Disabled() {
-			h.logger.Debug("running table checks", "table", table.Name(), "tid", table.Id())
+			h.logger.Debug("running table checks",
+				"table", table.Name(),
+				"tid", table.Id())
 			wg.Go(func() { h.runTableChecks(ctx, table, checker) })
 		}
 	}
@@ -94,7 +96,6 @@ func (h *checkHarness) runTableChecks(ctx context.Context, table *core.Table, ch
 
 func (h *checkHarness) runHostCheck(ctx context.Context, host *core.Host, checker health.Checker) {
 	from := host.Status()
-
 	start := h.now()
 	result := checker.CheckHealth(ctx, host.Addr())
 	duration := h.now().Sub(start)

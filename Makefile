@@ -5,7 +5,7 @@ all: generate vet hc nakatsugi test
 hc: ./cmd/hc
 	go build -C ./cmd/hc
 
-nakatsugi: vet ./cmd/nakatsugi
+nakatsugi: ./cmd/nakatsugi
 	go build -C ./cmd/nakatsugi
 
 clean:
@@ -19,14 +19,7 @@ vet:
 		./internal/health \
 		./internal/ipc \
 		./internal/core \
-		./cmd/hc \
-		./cmd/nakatsugi
+		./cmd/...
 
 test: generate hc nakatsugi
-	go test ./internal/config \
-		./internal/parser \
-		./internal/health \
-		./internal/ipc \
-		./internal/core \
-		./cmd/hc \
-		./cmd/nakatsugi
+	go test ./...

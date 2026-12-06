@@ -9,6 +9,12 @@ type CheckHttpBase struct {
 	https    bool
 }
 
+type HttpBasedCheck interface {
+	Path() string
+	Hostname() string
+	IsHttps() bool
+}
+
 func (c *CheckHttpBase) Path() string     { return c.path }
 func (c *CheckHttpBase) Hostname() string { return c.hostname }
 func (c *CheckHttpBase) IsHttps() bool    { return c.https }

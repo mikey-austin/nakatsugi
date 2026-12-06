@@ -8,7 +8,7 @@ import (
 )
 
 func NewChecker(t *core.Table) (Checker, error) {
-	if _, ok := t.Check().(core.CheckHttpBase); ok {
+	if _, ok := t.Check().(core.HttpBasedCheck); ok {
 		httpHost, err := newHttpHost(t)
 		if err != nil {
 			return nil, err
@@ -22,5 +22,5 @@ func NewChecker(t *core.Table) (Checker, error) {
 		return checker, nil
 	}
 
-	return nil, fmt.Errorf("unsupported checker: %v", t.Check())
+	return nil, fmt.Errorf("unsupported checker (%T): %v", t.Check(), t.Check())
 }
