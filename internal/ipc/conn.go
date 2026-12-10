@@ -29,6 +29,15 @@ type Conn struct {
 	readMu sync.Mutex
 }
 
+func NewSocketPair() ([2]int, error) {
+	fds, err := unix.Socketpair(unix.AF_UNIX, unix.SOCK_DGRAM, 0)
+	if err != nil {
+		return fds, err
+	}
+
+	return fds, nil
+}
+
 func NewConnFromFd(fd int) (*Conn, error) {
 	f := os.NewFile(uintptr(fd), "")
 	c, err := net.FileConn(f)
@@ -158,7 +167,7 @@ func (conn *Conn) RecvWithContext(ctx context.Context, m *IpcMessage) (fds []int
 		return nil, ctx.Err()
 	}
 
-	stop := context.AfterFunc(ctx, func(){
+	stop := context.AfterFunc(ctx, func() {
 		// This will cancel the blocking read
 		conn.c.SetReadDeadline(time.Now())
 	})

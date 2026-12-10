@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/mikey-austin/nakatsugi/internal/config"
+	"github.com/mikey-austin/nakatsugi/internal/ipc"
 )
 
 var foreground *bool = flag.Bool("d", false, "Do not daemonize. If this option is specified, nakatsugi will run in the foreground and log to stderr.")
@@ -43,9 +44,15 @@ func main() {
 	}
 
 	// Initiatlize all child processes, including all ipc between them
-	// - hc: health check process
-	// - cp: control plane process
-	// - dp: data plane processes (pre-forked workers, more than one)
+	pm := NewProcManager()
+	fds, err := ipc.NewSocketPair()
+	if err != nil {
+		panic(fmt.Sprintf("could not initialize ipc: %W", err))
+	}
+	NewHealthChecker(pm, fds[0])
+	NewControlPlane(pm, fds[1])
+
+	// TODO dp: data plane processes (pre-forked workers, more than one)
 
 	// Send configuration to the children
 
