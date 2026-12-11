@@ -22,8 +22,8 @@ var stateChangeHandler core.StateChangeHandler
 func main() {
 
 	slog.SetLogLoggerLevel(slog.LevelDebug)
-	hcLogger := slog.Default().With("process", "cp")
-	slog.SetDefault(hcLogger)
+	cpLogger := slog.Default().With("process", "cp")
+	slog.SetDefault(cpLogger)
 
 	// TODO: just stop on all signals for now
 	ctx, stop := signal.NotifyContext(context.Background())
@@ -50,6 +50,15 @@ func main() {
 
 	listener := ipc.NewListener(parentConn, hcConn)
 	listener.AddHandler(stateChangeHandler.Handle)
+	listener.AddHandler(func(ctx context.Context, msg *ipc.IpcMessage) error {
+		if msg.GetShutdownMsg() != nil {
+			slog.Info("caught shutdown message, stopping...")
+			stop()
+			listener.Stop()
+		}
+		return nil
+	})
+
 	listener.Listen(ctx)
 
 	slog.Info("control plane exiting...")
