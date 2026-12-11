@@ -15,6 +15,7 @@ import (
 
 type engine struct {
 	parentConn   *ipc.Conn
+	cpConn       *ipc.Conn
 	wg           sync.WaitGroup
 	stopped      atomic.Bool
 	done         chan bool
@@ -25,9 +26,11 @@ type engine struct {
 	shutdownHook func()
 }
 
-func newEngine(parentFd int, shutdownHook func()) *engine {
+func newEngine(parentFd, cpFd int, shutdownHook func()) *engine {
 	return &engine{
 		parentConn:   initConn(parentFd),
+		// TODO
+		//cpConn:       initConn(cpFd),
 		done:         make(chan bool),
 		hbInterval:   5 * time.Second,
 		shutdownHook: shutdownHook,

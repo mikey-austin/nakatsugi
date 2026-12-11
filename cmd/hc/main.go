@@ -9,6 +9,7 @@ import (
 const (
 	// Inherited fds start from 3
 	PARENT_SOCK_FD int = (iota + 3)
+	CP_SOCK_FD
 )
 
 func main() {
@@ -21,7 +22,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background())
 	defer stop()
 
-	e := newEngine(PARENT_SOCK_FD, stop)
+	e := newEngine(PARENT_SOCK_FD, CP_SOCK_FD, stop)
 	err := e.Start(ctx)
 	if err != nil {
 		panic(err)

@@ -22,6 +22,13 @@ func NewStateBuilder(generation int) *StateBuilder {
 	}
 }
 
+func (sb *StateBuilder) Generation() int {
+	if sb != nil {
+		return sb.state.generation
+	}
+	return 0
+}
+
 func (sb *StateBuilder) FromSetTableMsg(msg *ipc.SetTableMessage) error {
 	if msg.Generation != int32(sb.state.generation) {
 		return fmt.Errorf(
