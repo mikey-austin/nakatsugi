@@ -120,7 +120,7 @@ func (e *engine) reportChange(host *core.Host, from core.HostStatus, to core.Hos
 	msg := ipc.NewHostCheckResultMsg(
 		host.Id(),
 		state.Latency,
-		ipc.HostStatus(host.Status()),
+		ipc.HostStatus(host.ObserveStatus()),
 		state.Success,
 		state.Failed,
 		state.Unknown,

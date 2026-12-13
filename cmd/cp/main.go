@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os/signal"
 	"sync/atomic"
@@ -17,10 +18,8 @@ const (
 )
 
 var state atomic.Pointer[core.State]
-var stateChangeHandler *core.StateChangeHandler
 
 func main() {
-
 	slog.SetLogLoggerLevel(slog.LevelDebug)
 	cpLogger := slog.Default().With("process", "cp")
 	slog.SetDefault(cpLogger)
@@ -40,7 +39,7 @@ func main() {
 	}
 
 	listener := ipc.NewListener(parentConn, hcConn)
-	stateChangeHandler = core.NewStateChangeHandler(
+	stateChangeHandler := core.NewStateChangeHandler(
 		func(generation int32, ready bool) {
 			parentConn.Send(
 				ipc.NewConfigReloadReadyMsg(generation, ready))
@@ -66,6 +65,16 @@ func main() {
 }
 
 func handleHostCheckResult(ctx context.Context, msg *ipc.IpcMessage) error {
+	hostCheckRes := msg.GetHostCheckResultMsg()
+
+	s := state.Load()
+	h := s.HostById(int(hostCheckRes.HostId))
+	if h == nil {
+		return fmt.Errorf("received check result for unknown host with id %v", hostCheckRes.HostId)
+	}
+
 	slog.Debug("host check result received", "result", msg.GetHostCheckResultMsg())
+	h.SetLastStatus(core.HostStatus(hostCheckRes.Status))
+
 	return nil
 }

@@ -90,7 +90,17 @@ func (h *Host) IsCheckDue(at time.Time) bool {
 	return h.hostState().nextCheckAt.Compare(at) < 0
 }
 
-func (h *Host) Status() HostStatus {
+func (h *Host) SetLastStatus(status HostStatus) {
+	hs := h.hostState()
+	hs.LastStatus = status
+	h.state.Store(hs)
+}
+
+func (h *Host) LastStatus() HostStatus {
+	return h.hostState().LastStatus
+}
+
+func (h *Host) ObserveStatus() HostStatus {
 	hs := h.hostState()
 	if hs.consecutiveErrors == 0 && hs.Total > 0 {
 		return HOST_HEALTHY
@@ -160,14 +170,12 @@ const (
 )
 
 type HostState struct {
-	// Private state
 	nextCheckAt       time.Time
 	consecutiveErrors int
+	LastStatus        HostStatus
 	Latency           time.Duration
-
-	// Public counters
-	Success int
-	Failed  int
-	Unknown int
-	Total   int
+	Success           int
+	Failed            int
+	Unknown           int
+	Total             int
 }

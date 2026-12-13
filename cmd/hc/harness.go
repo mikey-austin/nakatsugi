@@ -95,7 +95,7 @@ func (h *checkHarness) runTableChecks(ctx context.Context, table *core.Table, ch
 }
 
 func (h *checkHarness) runHostCheck(ctx context.Context, host *core.Host, checker health.Checker) {
-	from := host.Status()
+	from := host.ObserveStatus()
 	start := h.now()
 	result := checker.CheckHealth(ctx, host.Addr())
 	duration := h.now().Sub(start)
@@ -109,7 +109,7 @@ func (h *checkHarness) runHostCheck(ctx context.Context, host *core.Host, checke
 		host.AddUnknown(duration, h.now())
 	}
 
-	to := host.Status()
+	to := host.ObserveStatus()
 	if to != from {
 		h.logger.Info("host status change",
 			"host", host.Addr(),

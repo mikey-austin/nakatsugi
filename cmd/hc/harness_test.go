@@ -75,8 +75,8 @@ func TestHealthCheckHarness(t *testing.T) {
 	eq(t, "run[0]: reported degraded", 1, reportedDegraded)
 
 	h1, h2 := state.HostById(0), state.HostById(1)
-	eq(t, "run[0]: h1 status", core.HOST_DEGRADED, h1.Status())
-	eq(t, "run[0]: h2 status", core.HOST_FAILED, h2.Status())
+	eq(t, "run[0]: h1 status", core.HOST_DEGRADED, h1.ObserveStatus())
+	eq(t, "run[0]: h2 status", core.HOST_FAILED, h2.ObserveStatus())
 
 	hs1, hs2 := h1.HostState(), h2.HostState()
 	eq(t, "run[0]: h1 total", 1, hs1.Total)
@@ -93,8 +93,8 @@ func TestHealthCheckHarness(t *testing.T) {
 	eq(t, "run[1]: reported degraded", 1, reportedDegraded)
 
 	h1, h2 = state.HostById(0), state.HostById(1)
-	eq(t, "run[1]: h1 status", core.HOST_HEALTHY, h1.Status())
-	eq(t, "run[1]: h2 status", core.HOST_HEALTHY, h2.Status())
+	eq(t, "run[1]: h1 status", core.HOST_HEALTHY, h1.ObserveStatus())
+	eq(t, "run[1]: h2 status", core.HOST_HEALTHY, h2.ObserveStatus())
 
 	hs1, hs2 = h1.HostState(), h2.HostState()
 	eq(t, "run[1]: h1 total", 2, hs1.Total)
