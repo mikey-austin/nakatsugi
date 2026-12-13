@@ -1,5 +1,31 @@
 package ipc
 
+import (
+	"time"
+
+	"google.golang.org/protobuf/types/known/durationpb"
+)
+
+func NewHostCheckResultMsg(hostId int,
+	latency time.Duration,
+	status HostStatus,
+	success int,
+	failed int,
+	unknown int,
+	total int) *IpcMessage {
+	return &IpcMessage{
+		Payload: &IpcMessage_HostCheckResultMsg{
+			HostCheckResultMsg: &HostCheckResultMessage{
+				HostId:  int32(hostId),
+				Latency: durationpb.New(latency),
+				Status:  status,
+				Success: int32(success),
+				Failed:  int32(failed),
+				Unknown: int32(unknown),
+				Total:   int32(total),
+			}}}
+}
+
 func NewStartConfigReloadMsg(generation int32) *IpcMessage {
 	return &IpcMessage{
 		Payload: &IpcMessage_StartConfigReloadMsg{

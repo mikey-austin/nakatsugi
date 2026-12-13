@@ -16,7 +16,8 @@ func NewHealthChecker(pm *ProcManager, cpSockFd int) error {
 	}
 
 	cmdFactory := func(ctx context.Context) *exec.Cmd {
-		cmd := exec.CommandContext(ctx, "./hc")
+		// TODO: make this command path configurable
+		cmd := exec.CommandContext(ctx, "./../hc/hc")
 		hcSock := os.NewFile(uintptr(parentSockFds[1]), "parent")
 		cpSock := os.NewFile(uintptr(cpSockFd), "cp")
 		cmd.ExtraFiles = []*os.File{hcSock, cpSock}
@@ -42,7 +43,8 @@ func NewControlPlane(pm *ProcManager, hcSockFd int) error {
 	}
 
 	cmdFactory := func(ctx context.Context) *exec.Cmd {
-		cmd := exec.CommandContext(ctx, "./cp")
+		// TODO: make this command path configurable
+		cmd := exec.CommandContext(ctx, "./../cp/cp")
 		parentSock := os.NewFile(uintptr(parentSockFds[1]), "parent")
 		hcSock := os.NewFile(uintptr(hcSockFd), "hc")
 		cmd.ExtraFiles = []*os.File{parentSock, hcSock}

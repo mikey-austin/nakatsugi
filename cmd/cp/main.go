@@ -17,7 +17,7 @@ const (
 )
 
 var state atomic.Pointer[core.State]
-var stateChangeHandler core.StateChangeHandler
+var stateChangeHandler *core.StateChangeHandler
 
 func main() {
 
@@ -39,7 +39,8 @@ func main() {
 		panic("could not create hc ipc connection")
 	}
 
-	stateChangeHandler = *core.NewStateChangeHandler(
+	listener := ipc.NewListener(parentConn, hcConn)
+	stateChangeHandler = core.NewStateChangeHandler(
 		func(generation int32, ready bool) {
 			parentConn.Send(
 				ipc.NewConfigReloadReadyMsg(generation, ready))
@@ -47,19 +48,24 @@ func main() {
 		func(newState *core.State) {
 			state.Store(newState)
 		})
-
-	listener := ipc.NewListener(parentConn, hcConn)
 	listener.AddHandler(stateChangeHandler.Handle)
-	listener.AddHandler(func(ctx context.Context, msg *ipc.IpcMessage) error {
-		if msg.GetShutdownMsg() != nil {
-			slog.Info("caught shutdown message, stopping...")
-			stop()
-			listener.Stop()
-		}
+
+	router := ipc.NewMsgRouter()
+	router.Register(handleHostCheckResult, ipc.HOST_CHECK_RESULT_MSG)
+	router.Register(func(ctx context.Context, msg *ipc.IpcMessage) error {
+		slog.Info("caught shutdown message, stopping...")
+		stop()
+		listener.Stop()
 		return nil
-	})
+	}, ipc.SHUTDOWN_MSG)
+	listener.AddHandler(router.Handle)
 
 	listener.Listen(ctx)
 
 	slog.Info("control plane exiting...")
+}
+
+func handleHostCheckResult(ctx context.Context, msg *ipc.IpcMessage) error {
+	slog.Debug("host check result received", "result", msg.GetHostCheckResultMsg())
+	return nil
 }

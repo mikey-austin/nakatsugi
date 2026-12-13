@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"log/slog"
 	"os"
+	"os/signal"
 
 	"github.com/mikey-austin/nakatsugi/internal/config"
 	"github.com/mikey-austin/nakatsugi/internal/ipc"
@@ -54,9 +56,25 @@ func main() {
 
 	// TODO dp: data plane processes (pre-forked workers, more than one)
 
+	// TODO: just stop on all signals for now
+	ctx, stop := signal.NotifyContext(context.Background())
+	defer stop()
+
+	exited, err := pm.StartAll(ctx)
+	if err != nil {
+		panic(fmt.Sprintf("could not start children: %W", err))
+	}
+
 	// Send configuration to the children
 
 	// Set up signal handling and graceful shutdown
 
 	// Catch HUP signal and implement reloading by bumping state generation
+
+	select {
+	case <-ctx.Done():
+		stop()
+	case <-exited:
+		stop()
+	}
 }

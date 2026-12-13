@@ -18,6 +18,7 @@ const (
 	PREPARE_CONFIG_RELOAD_MSG
 	ABORT_CONFIG_RELOAD_MSG
 	COMMIT_CONFIG_RELOAD_MSG
+	HOST_CHECK_RESULT_MSG
 )
 
 type MsgRouter struct {
@@ -81,6 +82,8 @@ func msgToHandlerType(msg *IpcMessage) HandlerType {
 		return ABORT_CONFIG_RELOAD_MSG
 	case msg.GetCommitConfigReloadMsg() != nil:
 		return COMMIT_CONFIG_RELOAD_MSG
+	case msg.GetHostCheckResultMsg() != nil:
+		return HOST_CHECK_RESULT_MSG
 	default:
 		return UNKNOWN_MSG
 	}

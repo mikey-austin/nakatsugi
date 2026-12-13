@@ -71,11 +71,18 @@ func startHealthCheckProcess(t *testing.T) (*exec.Cmd, *ipc.Conn) {
 		t.Fatal(err)
 	}
 
+	cpHcFds, err := unix.Socketpair(unix.AF_LOCAL, unix.SOCK_DGRAM, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unix.Close(cpHcFds[0])
+
 	// Child
 	hcSock := os.NewFile(uintptr(fds[1]), "parent<->hc")
+	cpHcSock := os.NewFile(uintptr(cpHcFds[1]), "cp<->hc")
 
 	hc := exec.Command("./hc")
-	hc.ExtraFiles = []*os.File{hcSock}
+	hc.ExtraFiles = []*os.File{hcSock, cpHcSock}
 	hc.Stderr = os.Stderr
 	hc.Stdout = os.Stdout
 	hc.Start()

@@ -25,6 +25,7 @@ message IpcMessage {
 	ConfigReloadReadyMessage configReloadReadyMsg = 6;
 	CommitConfigReloadMessage commitConfigReloadMsg = 7;
 	AbortConfigReloadMessage abortConfigReloadMsg = 8;
+	HostCheckResultMessage hostCheckResultMsg = 9;
     }
 }
 
@@ -59,6 +60,24 @@ message AbortConfigReloadMessage {
 message SetTableMessage {
     int32 generation = 1;
     Table table = 2;
+}
+
+message HostCheckResultMessage {
+    int32 hostId = 1;
+    google.protobuf.Duration latency = 2;
+    HostStatus status = 3;
+    int32 success = 4;
+    int32 failed = 5;
+    int32 unknown = 6;
+    int32 total = 7;
+}
+
+// Make sure the order matches HostStatus in core HostStatus definition
+enum HostStatus {
+    HOST_HEALTHY = 0;
+    HOST_DEGRADED = 1;
+    HOST_FAILED = 2;
+    HOST_UNKNOWN = 3;
 }
 
 // Tables and host messages

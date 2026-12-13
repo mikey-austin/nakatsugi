@@ -27,9 +27,8 @@ type engine struct {
 
 func newEngine(parentFd, cpFd int, shutdownHook func()) *engine {
 	return &engine{
-		parentConn: initConn(parentFd),
-		// TODO
-		//cpConn:       initConn(cpFd),
+		parentConn:   initConn(parentFd),
+		cpConn:       initConn(cpFd),
 		done:         make(chan bool),
 		hbInterval:   5 * time.Second,
 		shutdownHook: shutdownHook,
@@ -117,7 +116,19 @@ func (e *engine) shutdownHandler(ctx context.Context, msg *ipc.IpcMessage) error
 }
 
 func (e *engine) reportChange(host *core.Host, from core.HostStatus, to core.HostStatus) {
-	// TODO: emit messages with host changes to the control plane
+	state := host.HostState()
+	msg := ipc.NewHostCheckResultMsg(
+		host.Id(),
+		state.Latency,
+		ipc.HostStatus(host.Status()),
+		state.Success,
+		state.Failed,
+		state.Unknown,
+		state.Total)
+	err := e.cpConn.Send(msg)
+	if err != nil {
+		slog.Error("error reporting host state", "err", err)
+	}
 }
 
 func initConn(fd int) *ipc.Conn {

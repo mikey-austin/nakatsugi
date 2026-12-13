@@ -105,7 +105,7 @@ func (h *Host) Status() HostStatus {
 
 func (h *Host) AddSuccess(d time.Duration, at time.Time) {
 	hs := h.hostState()
-	hs.lastDuration = d
+	hs.Latency = d
 	hs.consecutiveErrors = 0
 	hs.Success++
 	hs.Total++
@@ -115,7 +115,7 @@ func (h *Host) AddSuccess(d time.Duration, at time.Time) {
 
 func (h *Host) AddFailure(d time.Duration, at time.Time) {
 	hs := h.hostState()
-	hs.lastDuration = d
+	hs.Latency = d
 	hs.consecutiveErrors++
 	hs.Failed++
 	hs.Total++
@@ -125,7 +125,7 @@ func (h *Host) AddFailure(d time.Duration, at time.Time) {
 
 func (h *Host) AddUnknown(d time.Duration, at time.Time) {
 	hs := h.hostState()
-	hs.lastDuration = d
+	hs.Latency = d
 	hs.Unknown++
 	hs.Total++
 	hs.nextCheckAt = at.Add(h.table.interval)
@@ -151,6 +151,7 @@ func (hs HostStatus) String() string {
 	}
 }
 
+// Make sure the order matches HostStatus in ipc proto definition
 const (
 	HOST_HEALTHY HostStatus = iota
 	HOST_DEGRADED
@@ -162,7 +163,7 @@ type HostState struct {
 	// Private state
 	nextCheckAt       time.Time
 	consecutiveErrors int
-	lastDuration      time.Duration
+	Latency           time.Duration
 
 	// Public counters
 	Success int
