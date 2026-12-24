@@ -47,7 +47,7 @@ func main() {
 		func(newState *core.State) {
 			state.Store(newState)
 		})
-	listener.AddHandler(stateChangeHandler.Handle)
+	stateChangeHandler.Install(listener)
 
 	router := ipc.NewMsgRouter()
 	router.Register(handleHostCheckResult, ipc.HOST_CHECK_RESULT_MSG)
@@ -57,7 +57,7 @@ func main() {
 		listener.Stop()
 		return nil
 	}, ipc.SHUTDOWN_MSG)
-	listener.AddHandler(router.Handle)
+	router.Install(listener)
 
 	listener.Listen(ctx)
 

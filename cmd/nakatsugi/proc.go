@@ -10,6 +10,7 @@ import (
 
 type ManagedProc interface {
 	Name() string
+	Send(*ipc.IpcMessage) error
 	Start(context.Context) error
 	Wait() error
 	Stop()
@@ -32,6 +33,10 @@ func NewChild(name string, conn *ipc.Conn, cmdFactory func(context.Context) *exe
 
 func (c *child) Name() string {
 	return c.name
+}
+
+func (c *child) Send(msg *ipc.IpcMessage) error {
+	return c.conn.Send(msg)
 }
 
 func (c *child) Start(ctx context.Context) error {
@@ -68,6 +73,13 @@ func NewProcManager() *ProcManager {
 
 func (pm *ProcManager) Manage(p ManagedProc) {
 	pm.children[p.Name()] = p
+}
+
+func (pm *ProcManager) StopAll() {
+	for _, c := range pm.children {
+		c.Send(ipc.NewShutdownMsg())
+		c.Stop()
+	}
 }
 
 func (pm *ProcManager) StartAll(ctx context.Context) (<-chan struct{}, error) {

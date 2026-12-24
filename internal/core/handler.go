@@ -35,6 +35,10 @@ func NewStateChangeHandler(scrr SendConfigReloadReady, css CommitStateChange) *S
 	return s
 }
 
+func (s *StateChangeHandler) Install(listener *ipc.Listener) {
+	listener.AddHandler(s.Handle)
+}
+
 func (s *StateChangeHandler) ResetState(state *State) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

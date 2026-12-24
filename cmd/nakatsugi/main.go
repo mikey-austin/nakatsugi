@@ -45,7 +45,7 @@ func main() {
 		// TODO: don't daemonize...
 	}
 
-	// Initiatlize all child processes, including all ipc between them
+	// Initialize all child processes, including all ipc between them
 	pm := NewProcManager()
 	fds, err := ipc.NewSocketPair()
 	if err != nil {
@@ -73,8 +73,14 @@ func main() {
 
 	select {
 	case <-ctx.Done():
-		stop()
+		slog.Info("caught signal", "err", ctx.Err())
+		goto shutdown
 	case <-exited:
-		stop()
+		slog.Info("event loop exited")
+		goto shutdown
 	}
+
+shutdown:
+	pm.StopAll()
+	stop()
 }

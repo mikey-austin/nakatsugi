@@ -31,6 +31,10 @@ func NewMsgRouter() *MsgRouter {
 	}
 }
 
+func (r *MsgRouter) Install(listener *Listener) {
+	listener.AddHandler(r.Handle)
+}
+
 func (r *MsgRouter) Register(h MsgHandler, types ...HandlerType) {
 	for _, t := range types {
 		r.handlers[t] = append(r.handlers[t], h)
