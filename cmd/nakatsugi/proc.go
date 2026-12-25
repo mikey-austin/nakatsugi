@@ -71,6 +71,16 @@ func NewProcManager() *ProcManager {
 	}
 }
 
+func (pm *ProcManager) Broadcast(msg *ipc.IpcMessage) {
+	for name, c := range pm.children {
+		err := c.Send(msg)
+		if err != nil {
+			slog.Error("error sending msg to child",
+			"child", name, "err", err, "msg", msg)
+		}
+	}
+}
+
 func (pm *ProcManager) Manage(p ManagedProc) {
 	pm.children[p.Name()] = p
 }

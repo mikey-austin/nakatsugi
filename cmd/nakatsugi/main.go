@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"os"
 	"os/signal"
 
@@ -15,6 +16,8 @@ import (
 var foreground *bool = flag.Bool("d", false, "Do not daemonize. If this option is specified, nakatsugi will run in the foreground and log to stderr.")
 var configTest *bool = flag.Bool("n", false, "Configtest mode. Only check the configuration file for validity.")
 var configFile *string = flag.String("f", "/etc/nakatsugi.conf", "Specify an alternative configuration file.")
+
+var generation int32 = 1
 
 func main() {
 	logger := slog.Default().With("process", "nakatsugi")
@@ -28,7 +31,7 @@ func main() {
 		panic(fmt.Sprintf("could not open configuration file: %s", *configFile))
 	}
 
-	_, diags, err := config.NewConfigFromReader(cf)
+	conf, diags, err := config.NewConfigFromReader(cf)
 	if len(diags) > 0 || err != nil {
 		if err != nil {
 			slog.Error("could not parse config", "err", err)
@@ -65,7 +68,8 @@ func main() {
 		panic(fmt.Sprintf("could not start children: %W", err))
 	}
 
-	// Send configuration to the children
+	// Send configuration to all child processes
+	conf.Reload(generation, pm.Broadcast, net.DefaultResolver)
 
 	// Set up signal handling and graceful shutdown
 
