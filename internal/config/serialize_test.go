@@ -44,7 +44,7 @@ redirect "r1" {
 
 	itemId := 0
 	got := r1.Forwards[0].AsTable(
-		10, func() int { itemId++; return itemId })
+		10, func() int { itemId++; return itemId }, net.DefaultResolver)
 
 	var expected *ipc.Table = &ipc.Table{
 		Name:     "t1",
